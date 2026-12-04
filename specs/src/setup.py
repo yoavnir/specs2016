@@ -341,6 +341,7 @@ $(EXE_DIR)/%: test/%.{} $(LIBOBJS)
 	$(LINKER) {}$@{} {} $^ $(CONDLINK)
 		
 install_mac: $(EXE_DIR)/specs specs.1.gz
+	$(MKDIR_C) /usr/local/bin
 	cp $(EXE_DIR)/specs /usr/local/bin/
 	cp $(EXE_DIR)/specs-autocomplete /usr/local/bin/
 	/bin/rm */*.d
@@ -353,6 +354,7 @@ install_mac: $(EXE_DIR)/specs specs.1.gz
 	if [ -f $(DOCS_DIR)/guidebook.pdf ]; then $(MKDIR_C) /usr/local/share/doc/specs && cp $(DOCS_DIR)/guidebook.pdf /usr/local/share/doc/specs/; fi
 
 install_linux: $(EXE_DIR)/specs specs.1.gz
+	$(MKDIR_C) /usr/local/bin
 	cp $(EXE_DIR)/specs /usr/local/bin/
 	cp $(EXE_DIR)/specs-autocomplete /usr/local/bin/
 	/bin/rm */*.d
