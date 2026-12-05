@@ -12,7 +12,6 @@
 #include <windows.h>
 #else
 #include <sys/ioctl.h>
-#include <unistd.h>
 #endif
 #include "utils/platform.h"
 #include "utils/TimeUtils.h"
@@ -20,6 +19,7 @@
 #include "utils/aluRegex.h"
 #include "utils/aluFunctions.h"
 #include "utils/build_info.h"
+#include "utils/trace.h"
 #include "Config.h"
 
 #define STRINGIFY2(x) #x
@@ -182,6 +182,7 @@ void readConfigurationFile(useKeyValueCB cb)
 	std::string line;
 	unsigned int lineCounter = 0;
 	std::string configFileName = getConfigFileName();
+	TRACE_ANY << "- Reading config file " << configFileName << "\n";
 	std::ifstream configFile(configFileName);
 	if (configFile.is_open())
 	{
@@ -223,23 +224,27 @@ void readConfigurationFile(useKeyValueCB cb)
 				value = line.substr(idx2, idx-idx2);
 			}
 
+			TRACE_ANY << "  - Key `" << key << "` maps to value `" << value << "`\n";
+
 			if (cb) {
 				(*cb)(key, value);
 			} else {
 				useKeyValue(key, value, line, lineCounter);
 			}
 		}
-	} else {
 	}
 
 	// Some built-in stuff
 #ifdef GITTAG
 	ExternalLiterals["version"] = dequote(STRINGIFY(GITTAG));
+	TRACE_ANY << "- Version: " << ExternalLiterals["version"] << "\n"; 
 #endif
 #ifdef LITERAL_PLATFORM
 	ExternalLiterals["platform"] = dequote(STRINGIFY(LITERAL_PLATFORM));
+	TRACE_ANY << "- Platform: " << ExternalLiterals["platform"] << "\n"; 
 #endif
 	ExternalLiterals["python"] = pythonInterfaceEnabled() ? "Enabled" : "Disabled";
+	TRACE_ANY << "- Python support: " << ExternalLiterals["python"] << "\n"; 
 
 #if CPP_STD_LEVEL >= 20
 	if (!ExternalLiterals.contains("cols")) {
@@ -265,6 +270,16 @@ void readConfigurationFile(useKeyValueCB cb)
 	ExternalLiterals["build-number"] = dequote(STRINGIFY(SPECS_BUILD_NUMBER));
 	ExternalLiterals["build-runid"] = dequote(STRINGIFY(SPECS_BUILD_RUNID));
 	ExternalLiterals["build-url"] = dequote(STRINGIFY(SPECS_BUILD_URL));
+	if (g_bTraceAny) {
+		traceStream() << 
+			"- build-commit: " << ExternalLiterals["build-commit"] << "\n" <<
+			"- build-branch: " << ExternalLiterals["build-branch"] << "\n" <<
+			"- build-time: " << ExternalLiterals["build-time"] << "\n" <<
+			"- build-source: " << ExternalLiterals["build-source"] << "\n" <<
+			"- build-number: " << ExternalLiterals["build-number"] << "\n" <<
+			"- build-runid: " << ExternalLiterals["build-runid"] << "\n" <<
+			"- build-url: " << ExternalLiterals["build-url"] << "\n";
+	}
 
 	// Compose build-info
 	std::string build_info = "Built ";
@@ -289,6 +304,7 @@ void readConfigurationFile(useKeyValueCB cb)
 	}
 	build_info += " at " + ExternalLiterals["build-time"] + (ExternalLiterals["build-source"] == "github" ? " UTC" : " local");
 	ExternalLiterals["build-info"] = build_info;
+	TRACE_ANY << "- build-info: " << ExternalLiterals["build-info"] << "\n";
 }
 
 bool configSpecLiteralExists(std::string& key)

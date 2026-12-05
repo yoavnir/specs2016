@@ -98,6 +98,9 @@ CONTINUE:
 		g_bDebugAluCompile = true;
 		g_bDebugAluRun = true;
 	}
+	if (g_bDebugSpecsCompile || g_bDebugSpecsRun || g_bDebugAluCompile || g_bDebugAluRun) {
+		g_bTraceAny = true;
+	}
 	if (g_bDebugSpecsRun && !g_bDebugSpecsCompile)
 	{
 		// --trace-run implies --trace-comp
@@ -217,6 +220,8 @@ int main (int argc, char** argv)
 	std::cin.tie(nullptr);
 
 	classifyingTimer timer;
+	clockValue timeAtStart = specTimeGetTOD();
+	std::clock_t clockAtStart = clock();
 	bool conciseExceptions = true;
 
 	if (argc==1) { // Called without parameters
@@ -231,7 +236,11 @@ int main (int argc, char** argv)
 		return -4;
 	}
 
+	TRACE_ANY << "# `specs` run, pid=" << getpid() << "\n- Run started at " << 
+		*specTimeConvertToPrintable(timeAtStart, "%c") << "\n";
+
 	if (g_bThreaded) {
+		TRACE_ANY << "- Running in threaded mode\n";
 		std::cerr.tie(nullptr);
 	}
 
@@ -240,6 +249,7 @@ int main (int argc, char** argv)
 
 	if (g_timeZone != "") {
 		specTimeSetTimeZone(g_timeZone);
+		TRACE_ANY << "- Timezone: " << g_timeZone << "\n";
 	}
 
 #ifdef DEBUG
@@ -249,6 +259,7 @@ int main (int argc, char** argv)
 	try {
 		if (g_regexSyntaxType != "") {
 			setRegexType(g_regexSyntaxType);
+			TRACE_ANY << "- Regular Expression type: " << g_regexSyntaxType << "\n";
 		}
 	} catch (const SpecsException& e) {
 		std::cerr << "Error: " << e.what(conciseExceptions) << std::endl;
@@ -259,6 +270,7 @@ int main (int argc, char** argv)
 	if ("" != g_pythonErr) {
 		try {
 			p_gExternalFunctions->SetErrorHandling(g_pythonErr);
+			TRACE_ANY << "- Python error handling: " << pythonInterfaceErrorHandling() << "\n";
 		} catch (const SpecsException& e) {
 			std::cerr << "Python Interface: " << e.what(!g_bVerbose) << "\n";
 			dumpErrorsAndExit(-4);
@@ -268,6 +280,7 @@ int main (int argc, char** argv)
 	if (EXTERNAL_FUNC_ON == g_pythonFuncs) {
 		try {
 			p_gExternalFunctions->Initialize(getFullSpecPath());
+			TRACE_ANY << "- Python functions force-loaded - " << p_gExternalFunctions->CountFunctions() << " found\n";
 		} catch (const SpecsException& e) {
 			std::cerr << "Python Interface: " << e.what(!g_bVerbose) << "\n";
 			dumpErrorsAndExit(-4);
@@ -380,8 +393,6 @@ int main (int argc, char** argv)
 	unsigned long usedLines;
 	unsigned long generatedLines;
 	unsigned long writtenLines;
-	clockValue timeAtStart = specTimeGetTOD();
-	std::clock_t clockAtStart = clock();
 
 	if (!g_outputFile.empty() && g_bShellCmd)  {  // These should not both be specified
 		std::cerr << "Error: Cannot specify both --shell and --outfile\n";

@@ -3,6 +3,7 @@
 #include "utils/ErrorReporting.h"
 #include "item.h"
 #include "utils/alu.h"
+#include "utils/trace.h"
 
 SplitItem::SplitItem(bool isField)
 {
@@ -266,6 +267,7 @@ ApplyRet SplitItem::apply(ProcessingState& pState, StringBuilder* pSB)
 {
 	if (!m_splitting) {
 		// First call - perform the split
+		TRACE_RUN << "Starting new split; ";
 		m_pieces.clear();
 		m_currentPiece = 0;
 		
@@ -275,6 +277,7 @@ ApplyRet SplitItem::apply(ProcessingState& pState, StringBuilder* pSB)
 		PSpecString inputStr;
 		if (m_ofInputPart) {
 			inputStr = m_ofInputPart->getStr(pState);
+			TRACE_RUN << "Splitting OF part: " << PS2MD(inputStr,"2split") << "; ";
 		}
 		
 		// Set up a ProcessingState for splitting
@@ -284,6 +287,7 @@ ApplyRet SplitItem::apply(ProcessingState& pState, StringBuilder* pSB)
 		ProcessingState tempState;
 		if (m_ofInputPart) {
 			if (!inputStr || inputStr->empty()) {
+				TRACE_RUN << "**NOTE**: Nothing to do\n";
 				return ApplyRet__Continue;
 			}
 			tempState.setString(inputStr);
@@ -308,6 +312,7 @@ ApplyRet SplitItem::apply(ProcessingState& pState, StringBuilder* pSB)
 		
 		// Extract all pieces
 		int count = m_isField ? pSplitState->getFieldCount() : pSplitState->getWordCount();
+		TRACE_RUN << "Extracting " << count << (m_isField ? " fields; " : " words; ");
 		
 		for (int i = 1; i <= count; i++) {
 			int start, end;
@@ -337,6 +342,7 @@ ApplyRet SplitItem::apply(ProcessingState& pState, StringBuilder* pSB)
 		}
 		
 		if (m_pieces.empty()) {
+			TRACE_RUN << "No pieces\n";
 			return ApplyRet__Continue;
 		}
 		
@@ -351,6 +357,7 @@ ApplyRet SplitItem::apply(ProcessingState& pState, StringBuilder* pSB)
 		
 		// Place the first piece
 		PSpecString firstPiece = m_pieces[0];
+		TRACE_RUN << "**First piece**: `" << *firstPiece << "`; ";
 		
 		// Ensure StringBuilder has pad character set
 		pSB->setPadChar(pState.getPadChar());
@@ -362,10 +369,13 @@ ApplyRet SplitItem::apply(ProcessingState& pState, StringBuilder* pSB)
 			PValue widthVal = evaluateExpression(m_outputWidthExpression, nullptr, m_outputWidthRaw);
 			m_outStart = startVal->getInt();
 			m_maxLength = widthVal->getInt();
+			TRACE_RUN << "composed output width evaluates to " << m_maxLength << 
+				"; composed output start evaluates to " << m_outStart << "; ";
 			
 			if (!m_outputAlignmentExpression.empty()) {
 				PValue alignVal = evaluateExpression(m_outputAlignmentExpression, nullptr, m_outputAlignmentRaw);
 				std::string alignStr = alignVal->getStr();
+				TRACE_RUN << "composed alignment evaluates to " << alignStr << "; ";
 				if (alignStr == "left") m_alignment = outputAlignmentLeft;
 				else if (alignStr == "right") m_alignment = outputAlignmentRight;
 				else if (alignStr == "center" || alignStr == "centre") m_alignment = outputAlignmentCenter;
@@ -379,26 +389,34 @@ ApplyRet SplitItem::apply(ProcessingState& pState, StringBuilder* pSB)
 		
 		// Insert at the appropriate position
 		if (m_outStart == POS_SPECIAL_VALUE_NEXTWORD) {
+			TRACE_RUN << "Inserting in next word position; ";
 			pSB->insertNextWord(firstPiece);
 		} else if (m_outStart == POS_SPECIAL_VALUE_NEXTFIELD) {
+			TRACE_RUN << "Inserting in next field position; ";
 			pSB->insertNextField(firstPiece);
 		} else if (m_outStart == POS_SPECIAL_VALUE_NEXT) {
+			TRACE_RUN << "Inserting in next position; ";
 			pSB->insertNext(firstPiece);
 		} else if (m_outStart > 0) {
+			TRACE_RUN << "Inserting in column " << m_outStart << "; ";
 			pSB->insert(firstPiece, m_outStart, true);
 		}
 		
 		m_splitting = true;
 		m_currentPiece = 0;
+
+		TRACE_RUN << "Placed output. Output record is now:  \n" << PS2MD(pSB->outputRecord(),"outrec");
 		
 		return ApplyRet__SplitStart;
 	} else {
 		// Subsequent call - place current piece
 		if (m_currentPiece >= m_pieces.size()) {
+			TRACE_RUN << "No more pieces\n";
 			return ApplyRet__Continue;
 		}
 		
 		PSpecString piece = m_pieces[m_currentPiece];
+		TRACE_RUN << "Next piece: `" << *piece << "`; ";
 		
 		// Ensure StringBuilder has pad character set
 		pSB->setPadChar(pState.getPadChar());
@@ -443,7 +461,9 @@ ApplyRet SplitItem::apply(ProcessingState& pState, StringBuilder* pSB)
 				pSB->insert(piece, m_outStart, true);
 			}
 		}
-		
+
+		TRACE_RUN << "Placed output. Output record is now:  \n" << PS2MD(pSB->outputRecord(),"outrec");
+
 		return ApplyRet__SplitContinue;
 	}
 }
@@ -475,9 +495,11 @@ void SplitItem::restorePrefix(StringBuilder* pSB)
 	// We need to make a fresh copy to avoid the saved prefix being modified
 	if (m_savedPrefix) {
 		PSpecString freshCopy = mkSpecString(*m_savedPrefix);
+		TRACE_RUN << "\nRestoring saved prefix `" << *m_savedPrefix << "` to position " << m_savedSBPos << " for new piece\n";
 		pSB->setString(freshCopy);
 		pSB->setPosition(m_savedSBPos);
 	} else {
+		TRACE_RUN << "\nNo saved prefix for this split\n";
 		pSB->clear();
 	}
 }

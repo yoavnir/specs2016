@@ -2,6 +2,7 @@
 #include <iostream>
 #include <fstream>
 #include "utils/ErrorReporting.h"
+#include "utils/trace.h"
 #include "Config.h"
 #include "persistent.h"
 
@@ -38,10 +39,16 @@ void persistentVarLoad()
 	std::string theKey, theValue;
 	std::string persistenceFileName = getPersistneceFileName();
 	std::ifstream persistenceFile(persistenceFileName);
+	bool bAnyPersistentVariablesFound = false;
 	if (persistenceFile.is_open()) {
 		while (getline(persistenceFile, theKey)) {
 			if (getline(persistenceFile, theValue)) {
+				if (!bAnyPersistentVariablesFound) {
+					TRACE_ANY << "- Loading persistent variables:\n";
+					bAnyPersistentVariablesFound = true;
+				}
 				persistentVarSet(theKey, theValue);
+				TRACE_ANY << "  - Variable " << theKey << " value: <" << theValue << ">\n";
 			}
 		}
 	}
