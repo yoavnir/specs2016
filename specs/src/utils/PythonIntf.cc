@@ -736,6 +736,20 @@ static PythonFunctionCollection gFunctionCollection;
 
 ExternalFunctionCollection* p_gExternalFunctions = &gFunctionCollection;
 
+std::string pythonInterfaceErrorHandling()
+{
+	switch (g_errorHandling) {
+		case externalFunctionError__Throw: 
+			return std::string("Python function error throws an excpetion (default)");
+		case externalFunctionError__Zero: 
+			return std::string("Python function error returns zero");
+		case externalFunctionError__NaN: 
+			return std::string("Python function error returns NaN");
+		case externalFunctionError__NullStr: 
+			return std::string("Python function error returns empty string");
+	}
+	return std::string("Huh?");
+}
 
 #else  // SPECS_NO_PYTHON
 #include "PythonIntf.h"
@@ -745,5 +759,9 @@ bool pythonInterfaceEnabled()
 	return false;
 }
 
+std::string pythonInterfaceErrorHandling()
+{
+	return std::string("Python not supported");
+}
 #endif
 

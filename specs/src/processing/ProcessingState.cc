@@ -2,6 +2,7 @@
 #include <unordered_set>
 #include "Config.h"
 #include "utils/ErrorReporting.h"
+#include "utils/trace.h"
 #include "Reader.h"
 #include "ProcessingState.h"
 
@@ -439,6 +440,7 @@ void ProcessingState::fieldIdentifierSet(char id, PSpecString ps)
 
 	// Store the PSpecString directly to preserve OOB status
 	m_fieldIdentifiers[id] = ps;
+	TRACE_RUN << "Setting FI `" << id << "` to `" << *ps << "`; ";
 
 	// Count the statistics of this field value.
 	if (ALUFUNC_STATISTICAL & AluFunction::functionTypes()) {
@@ -570,15 +572,18 @@ void ProcessingState::observeElseIf(bool& evaluateCond)
 	MYASSERT(!m_Conditions.empty());
 	switch (m_Conditions.top()) {
 	case bTrue:
+		TRACE_RUN << "top condition is true, so don't need to evaluate...";
 		m_Conditions.top() = bDontCare;  // in a series of if..elseif..elseif, once true, never again
 		evaluateCond = false;
 		break;
 	case bFalse:
+		TRACE_RUN << "top condition is false, so should evaluate...";
 		m_Conditions.pop();  // the next setCondition will replace the entry
 		evaluateCond = true;
 		break;
 	default:
 		// leave the bDontCare where it is.
+		TRACE_RUN << "don't care about the result, so don't need to evaluate...";
 		evaluateCond = false;
 		break;
 	}

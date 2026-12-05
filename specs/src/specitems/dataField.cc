@@ -1,5 +1,6 @@
 #include "utils/platform.h"
 #include "utils/ErrorReporting.h"
+#include "utils/trace.h"
 #include "processing/Config.h"
 #include "item.h"
 
@@ -411,8 +412,12 @@ std::string DataField::Debug() {
 	if (m_label) ret = ret + m_label + ':';
 	ret += m_InputPart->Debug();
 	/* conversion and stripping go here */
-	ret += ";Dest=";
-	ret += debugOutputPlacement(m_outStart, m_maxLength, m_alignment, m_tailLabel);
+	ret += "; Dest=";
+	if (POS_SPECIAL_VALUE_COMPOSED==m_outStart) {
+		ret += "(" + m_outputStartRaw + ", " + m_outputWidthRaw + ", " + m_outputAlignmentRaw + ")";
+	} else {
+		ret += debugOutputPlacement(m_outStart, m_maxLength, m_alignment, m_tailLabel);
+	}
 
 	if (m_strip) ret += " STRIP";
 	if (m_conversion!=StringConversion__identity) ret += " " + StringConversion__2str(m_conversion);
@@ -461,6 +466,14 @@ ApplyRet DataField::apply(ProcessingState& pState, StringBuilder* pSB)
 
 	if (!pInput) pInput = mkSpecString();
 
+	if (g_bDebugSpecsRun) {
+		if (std::string::npos!=pInput->find("\n")) {
+			TRACE_RUN << "Source:  \n" << PS2MD(pInput,"data field source");
+		} else {
+			TRACE_RUN << "Source: `" << *pInput << "`; ";
+		}
+	}
+
 	if (m_label) {
 		try {
 			pState.fieldIdentifierSet(m_label, pInput);
@@ -471,12 +484,14 @@ ApplyRet DataField::apply(ProcessingState& pState, StringBuilder* pSB)
 
 	if (m_strip) {
 		stripString(pInput);
+		TRACE_RUN << "stripping, source is now `" << *pInput << "`; ";
 	}
 
 	if (m_conversion) {
 		std::string currentString(pInput->data(), pInput->length());
 		std::string convertedString = stringConvert(currentString, m_conversion, m_conversionParam);
 		pInput = mkSpecString(convertedString);
+		TRACE_RUN << "converting, source is now `" << *pInput << "`; ";
 	}
 
 	// truncate or expand if necessary
@@ -485,14 +500,17 @@ ApplyRet DataField::apply(ProcessingState& pState, StringBuilder* pSB)
 		PValue res;
 		if (m_outputWidthExpression.size() > 0) {
 			res = evaluateExpression(m_outputWidthExpression, &g_counters, m_outputWidthRaw);
+			TRACE_RUN << "composed output width evaluates to " << res->getInt() << "; ";
 		} else if (m_outputStartExpression.size() > 0) {
 			static std::string sName("cols");
 			static std::string sCols = configSpecLiteralGet(sName);
 			static ALUInt cols = std::stoul(sCols);
 			pComposedStartingPosition = evaluateExpression(m_outputStartExpression, &g_counters, m_outputStartRaw);
 			ALUInt start = pComposedStartingPosition->getInt();
+			TRACE_RUN << "composed start evaluates to " << start << "; ";
 			if (cols >= start) {
 				res = mkValue(cols - start + 1);
+				TRACE_RUN << "reducing composed width to " << res->getInt() << " to accomodatel ";
 			} else {
 				std::string err = "Composed starting position (" + std::to_string(start) +
 						") is beyond screen width (" + std::to_string(cols) + ")";
@@ -501,6 +519,7 @@ ApplyRet DataField::apply(ProcessingState& pState, StringBuilder* pSB)
 		} else {
 			/* when both are omitted, the width is the rest of the line */
 			res = AluFunc_rest();
+			TRACE_RUN << "width and start omitted - setting width to rest of record: " << res->getInt() << "; ";
 		}
 
 		outputWidth = res->getInt();
@@ -519,6 +538,7 @@ ApplyRet DataField::apply(ProcessingState& pState, StringBuilder* pSB)
 				MYTHROW("Alignment expression evaluated to null");
 			}
 			std::string s = res->getStr();
+			TRACE_RUN << "composed alignment evaluates to " << s << "; ";
 
 			if (!s.empty() && (s[0]=='c' || s[0]=='C')) {
 				al = outputAlignmentCenter;
@@ -563,23 +583,30 @@ ApplyRet DataField::apply(ProcessingState& pState, StringBuilder* pSB)
 	pSB->setPadChar(pState.getPadChar());
 
 	if (m_outStart==POS_SPECIAL_VALUE_NEXT) {
+		TRACE_RUN << "Inserting in next position; ";
 		pSB->insertNext(pInput);
 	} else if (m_outStart==POS_SPECIAL_VALUE_NEXTWORD) {
+		TRACE_RUN << "Inserting in next word position; ";
 		pSB->insertNextWord(pInput);
 	} else if (m_outStart==POS_SPECIAL_VALUE_NEXTFIELD) {
+		TRACE_RUN << "Inserting in next field position; ";
 		pSB->insertNextField(pInput);
 	} else if (m_outStart==POS_SPECIAL_VALUE_COMPOSED) {
+		TRACE_RUN << "Inserting in (";
 		PValue res;
 		if (m_outputStartExpression.size() > 0) {
 			if (nullptr == pComposedStartingPosition) {
 				pComposedStartingPosition = evaluateExpression(m_outputStartExpression, &g_counters, m_outputStartRaw);
 			}
 			res = mkValue(pComposedStartingPosition->getInt());
+			TRACE_RUN << res->getInt() << "); ";
 		} else {
 			res = AluFunc_next();
+			TRACE_RUN << "next(" << res->getInt() << ")); ";
 		}
 		pSB->insert(pInput, res->getInt());
 	} else if (m_outStart <= MAX_OUTPUT_POSITION) {
+		TRACE_RUN << "Inserting in column " << m_outStart << "; ";
 		pSB->insert(pInput, m_outStart);
 	} else {
 		std::string err = std::string("Output position too great: ") + std::to_string(m_outStart);

@@ -637,7 +637,7 @@ void itemGroup::Compile(std::vector<Token> &tokenVec, unsigned int& index)
 	ValidateRedoAndEOFPlacement(m_items);
 
 	if (g_bDebugSpecsCompile) {
-		traceStream() << "\n### The Spec Item Group\n\n| # | Type | Content |\n|---|---|---|\n";
+		traceStream() << "\n### The Spec Unit Group\n\n| # | Type | Content |\n|---|---|---|\n";
 		unsigned int idx = 0;
 		for (auto& pItem : m_items) {
 			traceStream() << "| " << idx++ << " | " << pItem->Type() << " | " << pItem->Debug() << " |\n";
@@ -669,7 +669,10 @@ bool itemGroup::processDo(StringBuilder& sb, ProcessingState& pState, Reader* pR
 	PSplitItem activeSplitItem = nullptr;
 	size_t splitPosition = 0;
 
+	TRACE_RUN << "\n### Processing";
+
 	if (pState.isRunOut()) {
+		TRACE_RUN << " -  the run-out cycle\n";
 		// Find the EOF token
 		for ( ; !bNeedRunoutCycleFromStart && i < m_items.size() && !bFoundSelectSecond; i++) {
 			PTokenItem pTok = std::dynamic_pointer_cast<TokenItem>(m_items[i]);
@@ -678,7 +681,7 @@ bool itemGroup::processDo(StringBuilder& sb, ProcessingState& pState, Reader* pR
 				break;
 			}
 		}
-	}
+	} else TRACE_RUN << "\n";
 
 	processingContinue = true;
 	do {
@@ -689,40 +692,59 @@ bool itemGroup::processDo(StringBuilder& sb, ProcessingState& pState, Reader* pR
 			pState.setFirst();
 			PSpecString ps = pState.currRecord();
 			pmRead->selectStream(pState.getActiveInputStream(), &ps);
+			TRACE_RUN << "\n**NOTE:** Replacing input stream to " << pState.getActiveInputStream() << "\n";
 			pState.resetInputStreamFlag();
 			pState.setStringInPlace(ps);
 		}
 		PItem pit = m_items[i];
+		TRACE_RUN << "\n" << TRACE_BULLET_YELLOW_STAR << " **Spec Unit " << i << "** - `" << pit->Debug() << "`";
 		if (!pit->ApplyUnconditionally() && !pState.needToEvaluate()) {
+			TRACE_RUN << " - Skipping because no need to evaluate\n";
 			continue;
 		}
 		if (suspendUntilBreak && !pit->isBreak()) {
+			TRACE_RUN << " - Skipping because Spec Unit is suspended pending a break\n";
 			continue;
 		}
 		if (pit->isBreak()) {
 			suspendUntilBreak = false;
 		}
+		TRACE_RUN << "  \n";
 		ApplyRet aRet = pit->apply(pState, &sb);
 		switch (aRet) {
 		case ApplyRet__ContinueWithDataWritten:
 			bSomethingWasDone = true;
+			TRACE_RUN << "data written. Going on. Output record is now:  \n" << PS2MD(sb.outputRecord(),"outrec");
+			break;
 		case ApplyRet__Continue:
+			TRACE_RUN << "going on.\n";
 			break;
 		case ApplyRet__Write:
+			if (g_bDebugSpecsRun) {
+				auto& strm = traceStream();
+				strm << "write requested...";
+				if (pState.shouldWrite()) strm << "should write, ";
+				if (pState.printSuppressed(g_printonly_rule)) strm << "print suppressed. ";
+			}
 			if (pState.shouldWrite() && !pState.printSuppressed(g_printonly_rule)) {
 				if (bSomethingWasDone) {
+					TRACE_RUN << "Printing string-builder string:  \n" << PS2MD(sb.outputRecord(),"OUTPUT");
 					pState.getCurrentWriter()->Write(sb.GetString(), tmr);
 				} else {
+					TRACE_RUN << "Printing an empty string\n";
 					pState.getCurrentWriter()->Write(mkSpecString(), tmr);
 				}
 			}
+			else TRACE_RUN << "\n";
 			bSomethingWasDone = false;
 			break;
 		case ApplyRet__ReDo:
 			if (bSomethingWasDone) {
+				TRACE_RUN << "moving the output to be the new current record:  \n" << PS2MD(sb.outputRecord(),"CURRENT");				
 				ps = sb.GetString();
 				bSomethingWasDone = false;
 			} else {
+				TRACE_RUN << "nothing was done, so setting the current record to an empty string.\n";
 				ps = mkSpecString();
 			}
 			pState.setString(ps, false);
@@ -733,22 +755,29 @@ bool itemGroup::processDo(StringBuilder& sb, ProcessingState& pState, Reader* pR
 			// about the input state is touched.
 			sb.clear();
 			bSomethingWasDone = false;
+			TRACE_RUN << "Clearing the output record.\n";
 			break;
 		case ApplyRet__SkipToNext:
 			processingContinue = false;
+			TRACE_RUN << "Skipping.\n";
 			break;
 		case ApplyRet__Read:
 		case ApplyRet__ReadStop:
 		{
 			MYASSERT_WITH_MSG(pState.getActiveInputStation() != STATION_SECOND, "Cannot READ or READSTOP during SELECT SECOND");
+			TRACE_RUN << "Reading record...";
 			ps = pRd->get(tmr, rdrCounter);
 			if (!ps) {
+				TRACE_RUN << "failed to read...";
 				if (aRet==ApplyRet__Read) {
 					ps = g_pOOBSpecString;
+					TRACE_RUN << "Setting to the OOB string (empty)\n";
 				} else {
+					TRACE_RUN << "stop processing\n";
 					processingContinue = false; // Stop processing if no extra record is available
 				}
 			} else {
+				TRACE_RUN << "Read:  \n" << PS2MD(ps,"read");
 				pState.incrementExtraReads();
 			}
 			pState.setString(ps, false);
@@ -794,11 +823,14 @@ bool itemGroup::processDo(StringBuilder& sb, ProcessingState& pState, Reader* pR
 	if (activeSplitItem && activeSplitItem->hasMorePieces()) {
 		// Write current output record
 		if (pState.shouldWrite() && !pState.printSuppressed(g_printonly_rule)) {
+			TRACE_RUN << "\n**Mid-split** - writing output record:  \n" << PS2MD(sb.outputRecord(),"OUTPUT");
 			pState.getCurrentWriter()->Write(sb.GetString(), tmr);
 		}
 		
 		// Advance to next piece and restore prefix
 		activeSplitItem->nextPiece();
+		TRACE_RUN << "\n---\n\n### Cycle " << pState.getIterationCount() << " - SPLIT Piece " << 
+			activeSplitItem->currentPieceIndex()+1 << "\n";
 		activeSplitItem->restorePrefix(&sb);
 		
 		// Reset for next iteration - restart from the split item itself
@@ -813,7 +845,14 @@ bool itemGroup::processDo(StringBuilder& sb, ProcessingState& pState, Reader* pR
 		}
 		break;
 	}
+
 	} while (true);
+
+	TRACE_RUN << "\nAll done. Can now dump the reserved ALU run stuff\n";
+
+	if (g_bDebugAluRun && g_bDebugSpecsRun) {
+		traceStream() << traceReturnAccumulatedStrings();
+	}
 
 	return bSomethingWasDone;
 }
@@ -830,7 +869,7 @@ void itemGroup::process(StringBuilder& sb, ProcessingState& pState, Reader& rd, 
 		pState.incrementCycleCounter();
 
 		TRACE_RUN << "\n## Cycle " << pState.getIterationCount()
-			<< "\n\n- Record: `" << *ps << "`\n";
+			<< "\n\n### The Record:  \n" << PS2MD(ps, "INPUT");
 
 		if (g_bShowProgress && (time(nullptr)!=progressTick)) {
 			progressTick = time(nullptr);
@@ -932,10 +971,12 @@ std::string Item::debugOutputPlacement(size_t outStart, size_t maxLength, output
 			ret += "NextWord";
 		} else if (outStart==POS_SPECIAL_VALUE_NEXTFIELD) {
 			ret += "NextField";
+		} else if (outStart==POS_SPECIAL_VALUE_COMPOSED) {
+			ret += "Composed";
 		} else {
 			ret += std::to_string(outStart);
 		}
-		if (maxLength!=LAST_POS_END) {
+		if (maxLength!=LAST_POS_END && outStart!=POS_SPECIAL_VALUE_COMPOSED) {
 			ret += '.' + std::to_string(maxLength);
 		}
 	}
@@ -967,6 +1008,7 @@ std::string TokenItem::Debug()
 
 ApplyRet TokenItem::apply(ProcessingState& pState, StringBuilder* pSB)
 {
+	TRACE_RUN << "Token **" << TokenListType__2str(mp_Token->Type()) << "**; ";
 	switch (mp_Token->Type()) {
 	case TokenListType__FIELDSEPARATOR:
 		pState.setFSChars(mp_Token->Literal());
@@ -992,6 +1034,7 @@ ApplyRet TokenItem::apply(ProcessingState& pState, StringBuilder* pSB)
 	case TokenListType__WRITE:
 		return ApplyRet__Write;
 	case TokenListType__EOF:
+		TRACE_RUN << (pState.isEOF() ? "" : "not ") << "yet end-of-file; ";
 		return pState.isEOF() ? ApplyRet__Continue : ApplyRet__EOF;
 	case TokenListType__UNREAD:
 		return ApplyRet__UNREAD;
@@ -1034,7 +1077,10 @@ SetItem::~SetItem()
 ApplyRet SetItem::apply(ProcessingState& pState, StringBuilder* pSB)
 {
 	auto pAss = std::make_shared<AluAssnOperator>(m_oper);
+	TRACE_RUN << "Counter " << m_key << " with value " << g_counters.getStrSafe(m_key) << 
+		"; operator "  << m_oper._identify(true) << "; ";
 	ALUPerformAssignment(m_key, pAss, m_RPNExpression, &g_counters, m_rawExpression);
+	TRACE_RUN << "result " << g_counters.getStrSafe(m_key) << "; ";
 	return ApplyRet__Continue;
 }
 
@@ -1059,9 +1105,14 @@ SkipItem::~SkipItem()
 
 ApplyRet SkipItem::apply(ProcessingState& pState, StringBuilder* pSB)
 {
-	if (m_bSatisfied) return ApplyRet__Continue;
+	if (m_bSatisfied) {
+		TRACE_RUN << "Already satisfied; ";
+		return ApplyRet__Continue;
+	}
 
 	PValue exprResult = evaluateExpression(m_RPNExpression, &g_counters, m_rawExpression);
+
+	TRACE_RUN << "Expression evaluates to " << exprResult->getStr() << "; ";
 
 	// The condition below covers both cases:
 	//   - This is an UNTIL condition and the condition is TRUE
@@ -1069,6 +1120,7 @@ ApplyRet SkipItem::apply(ProcessingState& pState, StringBuilder* pSB)
 	// In both cases, we're done skipping.
 	if (exprResult->getBool() == m_bIsUntil) {
 		m_bSatisfied = true;
+		TRACE_RUN << "satisfied; ";
 		return ApplyRet__Continue;
 	}
 
@@ -1204,8 +1256,11 @@ ApplyRet ConditionItem::apply(ProcessingState& pState, StringBuilder* pSB)
 	switch (m_pred) {
 	case PRED_IF: {
 		if (pState.needToEvaluate()) {
-			pState.setCondition(evaluate());
+			bool res = evaluate();
+			pState.setCondition(res);
+			TRACE_RUN << "IF condition evaluates to " << (res ? "true" : "false") << "; ";
 		} else {
+			TRACE_RUN << "IF condition observed without evaluation; ";
 			pState.observeIf();
 		}
 		break;
@@ -1215,27 +1270,35 @@ ApplyRet ConditionItem::apply(ProcessingState& pState, StringBuilder* pSB)
 			std::string err = "ASSERTION failed: " + m_rawExpression;
 			MYABEND(err);
 		}
+		TRACE_RUN << "ASSERTION succeeded; ";
 		break;
 	}
 	case PRED_THEN:
 		break;
 	case PRED_ELSE:
+		TRACE_RUN << "ELSE observed; ";
 		pState.observeElse();
 		break;
 	case PRED_ELSEIF: {
 		bool bNeedToEvaluate;
+		TRACE_RUN << "ELSEIF observed; ";
 		pState.observeElseIf(bNeedToEvaluate);
 		if (bNeedToEvaluate) {
-			pState.setCondition(evaluate());
+			bool res = evaluate();
+			TRACE_RUN << "ELSEIF condition evaluates to " << (res ? "true" : "false") << "; ";
+			pState.setCondition(res);
 		}
 		break;
 	}
 	case PRED_ENDIF:
+		TRACE_RUN << "ENDIF observed; ";
 		pState.observeEndIf();
 		break;
 	case PRED_WHILE: {
 		if (pState.needToEvaluate()) {
-			if (evaluate()) {
+			bool res = evaluate();
+			TRACE_RUN << "WHILE condition evaluates to " << (res ? "true" : "false") << "; ";
+			if (res) {
 				ret = ApplyRet__EnterLoop;
 				if (whileGuardCount > int(g_WhileGuardLimit)) {
 					std::string err = "Potentially endless while-loop detected in Token "
@@ -1247,16 +1310,20 @@ ApplyRet ConditionItem::apply(ProcessingState& pState, StringBuilder* pSB)
 				pState.observeWhile();
 			}
 		} else {
+			TRACE_RUN << "WHILE condition not evaluated; ";
 			pState.observeWhile();
 		}
 		break;
 	}
 	case PRED_DO:
+		TRACE_RUN << "DO observed; ";
 		break;
 	case PRED_DONE:
 		if (pState.runningOutLoop()) {
+			TRACE_RUN << "DONE observed, loop continues; ";
 			pState.observeDone();
 		} else {
+			TRACE_RUN << "DONE observed, loop done; ";
 			ret = ApplyRet__DoneLoop;
 		}
 		break;
@@ -1285,8 +1352,10 @@ std::string BreakItem::Debug()
 ApplyRet BreakItem::apply(ProcessingState& pState, StringBuilder* pSB)
 {
 	if (pState.breakEstablished(m_identifier)) {
+		TRACE_RUN << "BREAK for `" << m_identifier << "` established; ";
 		return ApplyRet__Continue;
 	} else {
+		TRACE_RUN << "BREAK for `" << m_identifier << "` not established; ";
 		return ApplyRet__Break;
 	}
 }
@@ -1335,14 +1404,18 @@ std::string SelectItem::Debug()
 ApplyRet SelectItem::apply(ProcessingState& pState, StringBuilder* pSB)
 {
 	if (m_stream == STATION_FIRST) {
+		TRACE_RUN << "SELECT first station; ";
 		pState.setFirst();
 	} else if (m_stream == STATION_SECOND) {
+		TRACE_RUN << "SELECT second station; ";
 		pState.setSecond();
 	} else if (m_stream>=0 && m_stream<=MAX_INPUT_STREAMS) {
 		if (bOutput) {
+			TRACE_RUN << "SELECT output stream " << m_stream << "; ";
 			pState.setActiveWriter(m_stream);
 		} else {
 			MYASSERT(m_stream >= DEFAULT_READER_IDX);
+			TRACE_RUN << "SELECT input stream " << m_stream << "; ";
 			pState.setStream(m_stream);
 		}
 	} else {
@@ -1365,6 +1438,7 @@ ApplyRet ContextItem::apply(ProcessingState& pState, StringBuilder* pSB)
 {
 	MYASSERT_WITH_MSG(g_pReader != nullptr, "Rolling context requires a reader");
 	PSpecString ps = g_pReader->peek(m_offset);
+	TRACE_RUN << "Set context offset to " << m_offset << " and got this input record  \n" << PS2MD(ps, "context") << "\n";
 	pState.setContextString(ps, m_offset);
 	return ApplyRet__Continue;
 }

@@ -391,6 +391,8 @@ public:
  	void nextPiece();
  	void resetSplit();
 	void restorePrefix(StringBuilder* pSB);
+	size_t currentPieceIndex() { return m_currentPiece; }
+	PSpecString currentPiece() { return m_pieces[m_currentPiece]; }
 private:
 	void parseOutputPlacement(std::vector<Token> &tokenVec, unsigned int& index);
 	void interpretComposedOutputPlacement(std::string& outputPlacement);
