@@ -8,6 +8,7 @@
 // Defaults to std::cerr; redirected to a file by --trace-file / -d.
 static std::ofstream g_traceFile;
 std::ostream* g_pTraceStream = &std::cerr;
+bool g_bTraceAny = false;
 
 std::ostream& traceStream()
 {
@@ -47,18 +48,45 @@ std::string popTraceStream()
 	return ret;
 }
 
-static std::string accumulatedString;
+static std::string g_accumulatedString;
 
 // Accumulate strings into a large buffer
 void traceAccumulateStrings(const std::string& s)
 {
-	accumulatedString += s;
+	g_accumulatedString += s;
 }
 
 // Return the accumulated strings, clearing the buffer
 std::string traceReturnAccumulatedStrings()
 {
-	auto ret = accumulatedString;
-	accumulatedString.clear();
+	auto ret = g_accumulatedString;
+	g_accumulatedString.clear();
 	return ret;
+}
+
+std::string PS2MD(PSpecString ps, const char* title)
+{
+	if (0==ps->length()) {
+		std::string ret("**[");
+		ret += title;
+		ret += "]**: (empty)\n";
+		return ret;
+	}
+	if (std::string::npos!=ps->find("\n")) {
+		std::string ret("**[");
+		ret += title;
+		ret += "]**\n```\n";
+		ret += *ps;
+		if (ps->back()=='\n') 
+			ret += "```\n";
+		else ret += "\n```\n";
+		return ret;
+	} else {
+		std::string ret("**[");
+		ret += title;
+		ret += "]**: `";
+		ret += *ps;
+		ret += "`\n";
+		return ret;
+	}
 }

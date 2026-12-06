@@ -5,6 +5,7 @@
 #include "utils/aluValue.h"
 
 bool pythonInterfaceEnabled();
+std::string pythonInterfaceErrorHandling();
 
 class ExternalFunctionRec {
 public:

@@ -21,6 +21,7 @@ typedef unsigned int ALUCounterKey;
 class ALUCounters {
 public:
 	std::string		getStr(ALUCounterKey i)		{return m_map[i].getStr();}
+	std::string		getStrSafe(ALUCounterKey i)	{return isSet(i) ? m_map[i].getStr() : "unset";}
 	ALUInt			getInt(ALUCounterKey i)		{return m_map[i].getInt();}
 	ALUInt			getHex(ALUCounterKey i)		{return m_map[i].getHex();}
 	ALUFloat		getFloat(ALUCounterKey i)		{return m_map[i].getFloat();}
@@ -47,6 +48,13 @@ public:
 	bool          	isNumeric(ALUCounterKey i) {return m_map[i].isNumeric();}
 	void            clearAll() { m_map.clear(); }
 	void            setExactness(ALUCounterKey i, bool exact) {m_map[i].setExact(exact);}
+	bool            isSet(ALUCounterKey i) {
+#if CPP_STD_LEVEL >= 20
+			return (m_map.contains(i));
+#else
+			return (m_map.count(1) > 0);
+#endif
+	}
 private:
 	std::map<ALUCounterKey, ALUValue> m_map;
 };

@@ -14,6 +14,14 @@ typedef unsigned long long int u_int64_t;
 int setenv(const char *name, const char *value, int overwrite);
 #endif
 
+// Make getpid() accessible
+#ifdef WIN64
+    #include <process.h>
+    #define getpid() _getpid()
+#else
+    #include <unistd.h>
+#endif
+
 #ifdef _MSC_VER
 #define SUPPRESS_UNUSED_WARNING(a)
 #else

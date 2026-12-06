@@ -1031,6 +1031,8 @@ AluFunction::AluFunction(std::string& _s)
 		if (!p_gExternalFunctions->IsInitialized()) {
 			try {
 				p_gExternalFunctions->Initialize(getFullSpecPath());
+				TRACE_ANY << "\n**NOTE:** Python functions initialized - " << 
+					p_gExternalFunctions->CountFunctions() << " found.\n"; 
 			} catch (const SpecsException& e) {
 				std::string err = std::string("Python Interface: ") + e.what(!g_bVerbose);
 				MYTHROW(err);
@@ -1555,6 +1557,7 @@ bool parseAluExpression(std::string& s, AluVec& vec)
 #ifdef ALU_DUMP
 	if (g_bDebugAluCompile) {
 		dumpAluVec("Tokenizing the expression", vec);
+		traceAccumulateStrings(popTraceStream());
 	}
 #endif
 	return true;
@@ -1806,9 +1809,12 @@ bool convertAluVecToPostfix(AluVec& source, AluVec& dest, bool clearSource)
 	}
 
 #ifdef ALU_DUMP
-	if (g_bDebugAluCompile && g_bVerbose) {
-		dumpAluVec("Infix expression to Convert to RPN", source);
-		clearSource = false;
+	if (g_bDebugAluCompile) {
+		pushTraceStream();
+		if (g_bVerbose) {
+			dumpAluVec("Infix expression to Convert to RPN", source);
+			clearSource = false;
+		}
 	}
 
 	int stepNumber = 0;
@@ -1957,14 +1963,34 @@ bool convertAluVecToPostfix(AluVec& source, AluVec& dest, bool clearSource)
 
 #ifdef ALU_DUMP
 
+std::string value2MD(PValue pv)
+{
+	static const std::string _nothing(" nothing** ");
+	if (!pv) return _nothing;
+	std::string ret;
+	std::string s = pv->getStr();
+#if CPP_STD_LEVEL >= 20
+	while (s.ends_with('\n')) {
+		s.erase(s.end()-1);
+	}
+#endif
+	if (std::string::npos!=s.find("\n")) {
+		ret += ":**\n```\n";
+		ret += s + "\n```\n";
+	} else {
+		ret += "** `"+s+"`";
+	}
+	return ret;
+}
+
 #define COMPUTE_STACK_PUSH(npopped, item, txt)         \
 {                                                      \
 	if (g_bDebugAluRun) {                              \
 	  	PValue v = (item);                             \
 		if (npopped) {                                 \
- 			traceStream() << "- **Popping " << npopped << " items off of the stack and pushing `" << *v << "`**" << txt << "\n"; \
+ 			traceStream() << "- **Popping " << npopped << " items off of the stack and pushing" << value2MD(v) << txt << "\n"; \
 		} else {                                       \
- 			traceStream() << "- **Pushing `" << *v << "` onto the stack**" << txt << "\n"; \
+ 			traceStream() << "- **Pushing onto the stack" << value2MD(v) << txt << "\n"; \
 		}                                              \
 		computeStack.push(v);                                 \
 	}                                                  \
@@ -2009,6 +2035,7 @@ PValue evaluateExpression(AluVec& expr, ALUCounters* pctrs, std::string& rawExpr
 	PValue result;
 
 #ifdef ALU_DUMP
+	if (g_bDebugSpecsRun) pushTraceStream();
 	if (g_bDebugAluRun) {
 		if (rawExpression.empty()) {
 			traceStream() << "\n### Evaluate RPN Expression `" << AluVec2String(expr, false) << "`\n"; 
@@ -2157,10 +2184,11 @@ PValue evaluateExpression(AluVec& expr, ALUCounters* pctrs, std::string& rawExpr
 
 #ifdef ALU_DUMP
 	if (g_bDebugAluRun) {
-		traceStream() << "\n#### Result\n**Expression evaluated to** `" << ret->getStr() 
-			<< "` (" << ((ret->isExact()) ? "exact " : "inexact ")
+		traceStream() << "\n#### Result\n**Expression evaluated to" << value2MD(ret) 
+			<< " (" << ((ret->isExact()) ? "exact " : "inexact ")
 			<< ALUCounterType2Str[ret->getType()] << ")\n";
 	}
+	if (g_bDebugSpecsRun) traceAccumulateStrings(popTraceStream());
 #endif
 	return ret;
 }
@@ -2168,6 +2196,8 @@ PValue evaluateExpression(AluVec& expr, ALUCounters* pctrs, std::string& rawExpr
 void ALUPerformAssignment(ALUCounterKey& k, POperator pAss, AluVec& expr, ALUCounters* pctrs, std::string& rawExpression)
 {
 	PValue exprResult = evaluateExpression(expr, pctrs, rawExpression);
+
+	TRACE_RUN << "expression evaluates to " << exprResult->getStr() << "; ";
 
 	pAss->perform(k, pctrs, exprResult);
 }
