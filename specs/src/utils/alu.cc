@@ -1985,7 +1985,7 @@ std::string value2MD(PValue pv)
 
 #define COMPUTE_STACK_PUSH(npopped, item, txt)         \
 {                                                      \
-	if TRACING_ALU_RUN {     \
+	if TRACING_ALU_RUN {                               \
 	  	PValue v = (item);                             \
 		if (npopped) {                                 \
  			traceStream() << "- **Popping " << npopped << " items off of the stack and pushing" << value2MD(v) << txt << "\n"; \
@@ -1999,7 +1999,7 @@ std::string value2MD(PValue pv)
 
 #define COMPUTE_STACK_PUSH_FI(npopped, unit)           \
 {                                                      \
-	if TRACING_ALU_RUN {     \
+	if TRACING_ALU_RUN {                               \
 		auto pFI = std::dynamic_pointer_cast<AluUnitFieldIdentifier>(unit); \
 	  	PValue v = pFI->evaluate();                    \
 		if (npopped) {                                 \
