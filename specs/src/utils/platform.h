@@ -38,6 +38,7 @@ int setenv(const char *name, const char *value, int overwrite);
 	#define ALUFloatPrecision  15
 	#define VISUAL_STUDIO
 	#define NOMINMAX 1
+  #define __builtin_expect(_c,_f) (_c)
 #else
 #ifdef __LDBL_DIG__
 	#define ALUFloatPrecision __LDBL_DIG__
