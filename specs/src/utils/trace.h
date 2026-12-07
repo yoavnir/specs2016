@@ -29,12 +29,33 @@ std::string traceReturnAccumulatedStrings();
 // Print out a PSpecString as markdown
 std::string PS2MD(PSpecString ps, const char* title);
 
+#if CPP_STD_LEVEL >= 20
+
+#define TRACE_RUN if (g_bDebugSpecsRun) [[unlikely]] traceStream()
+#define TRACE_COMP if (g_bDebugSpecsCompile) [[unlikely]] traceStream()
+#define TRACE_ALURUN if (g_bDebugAluRun) [[unlikely]] traceStream()
+#define TRACE_ALUCOMP if (g_bDebugAluCompile) [[unlikely]] traceStream()
+#define TRACE_ANY if (g_bTraceAny) [[unlikely]] traceStream()
+
+#define TRACING_SPECS_RUN     (g_bDebugSpecsRun)      [[unlikely]]
+#define TRACING_ALU_RUN       (g_bDebugAluRun)        [[unlikely]]
+#define TRACING_SPECS_COMPILE (g_bDebugSpecsCompile)  [[unlikely]]
+#define TRACING_ALU_COMPILE   (g_bDebugAluCompile)    [[unlikely]]
+
+#else
+
 #define TRACE_RUN if (g_bDebugSpecsRun) traceStream()
-
 #define TRACE_COMP if (g_bDebugSpecsCompile) traceStream()
-
+#define TRACE_ALURUN if (g_bDebugSpecsRun) traceStream()
+#define TRACE_ALUCOMP if (g_bDebugSpecsCompile) traceStream()
 #define TRACE_ANY if (g_bTraceAny) traceStream()
 
+#define TRACING_SPECS_RUN     (__builtin_expect(g_bDebugSpecsRun, false))
+#define TRACING_ALU_RUN       (__builtin_expect(g_bDebugAluRun, false))
+#define TRACING_SPECS_COMPILE (__builtin_expect(g_bDebugSpecsCompile, false))
+#define TRACING_ALU_COMPILE   (__builtin_expect(g_bDebugAluCompile, false))
+
+#endif
 // bullets for markdown
 
 #define TRACE_BULLET_YELLOW_STAR   (reinterpret_cast<const char*>(u8"\U00002B50"))

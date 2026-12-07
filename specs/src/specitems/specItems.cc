@@ -636,7 +636,7 @@ void itemGroup::Compile(std::vector<Token> &tokenVec, unsigned int& index)
 
 	ValidateRedoAndEOFPlacement(m_items);
 
-	if (g_bDebugSpecsCompile) {
+	if TRACING_SPECS_COMPILE {
 		traceStream() << "\n### The Spec Unit Group\n\n| # | Type | Content |\n|---|---|---|\n";
 		unsigned int idx = 0;
 		for (auto& pItem : m_items) {
@@ -720,7 +720,7 @@ bool itemGroup::processDo(StringBuilder& sb, ProcessingState& pState, Reader* pR
 			TRACE_RUN << "going on.\n";
 			break;
 		case ApplyRet__Write:
-			if (g_bDebugSpecsRun) {
+			if TRACING_SPECS_RUN {
 				auto& strm = traceStream();
 				strm << "write requested...";
 				if (pState.shouldWrite()) strm << "should write, ";
@@ -850,7 +850,7 @@ bool itemGroup::processDo(StringBuilder& sb, ProcessingState& pState, Reader* pR
 
 	TRACE_RUN << "\nAll done. Can now dump the reserved ALU run stuff\n";
 
-	if (g_bDebugAluRun && g_bDebugSpecsRun) {
+	if (__builtin_expect(g_bDebugAluRun && g_bDebugSpecsRun, false)) {
 		traceStream() << traceReturnAccumulatedStrings();
 	}
 

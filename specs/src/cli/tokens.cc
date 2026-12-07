@@ -671,7 +671,7 @@ void normalizeTokenList(std::vector<Token> *tokList)
 	if (tokList->size()==0) return;
 	bool bMayAccumulateConditions;
 
-	if (g_bDebugSpecsCompile) {
+	if TRACING_SPECS_COMPILE {
 		dumpTokenVector(tokList, "Tokens Before Normalization");
 		traceStream() << "\n### Normalization\n";
 	}
@@ -1035,7 +1035,7 @@ void normalizeTokenList(std::vector<Token> *tokList)
 			break;
 		}
 	}
-	if (g_bDebugSpecsCompile) {
+	if TRACING_SPECS_COMPILE {
 		dumpTokenVector(tokList, "Tokens After Normalization");
 	}
 }
