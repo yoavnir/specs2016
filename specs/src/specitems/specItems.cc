@@ -231,6 +231,7 @@ void itemGroup::Compile(std::vector<Token> &tokenVec, unsigned int& index)
 {
 	predicateStackItem predicateStack[MAX_DEPTH_CONDITION_STATEMENTS];
 	unsigned int predicateStackIdx = 0;
+	bool bGrepModeExtraTokens = false;
 
 	TRACE_COMP << "\n### Generating Spec Units from Tokens\n\nProcessing " << tokenVec.size() << " tokens:\n";
 
@@ -323,9 +324,12 @@ void itemGroup::Compile(std::vector<Token> &tokenVec, unsigned int& index)
 		case TokenListType__IF:
 		{
 			if ((index+1) == tokenVec.size() && tokenVec[index].Literal().length() > 0) {
+				// GREP mode - specification ends with "IF (condition)", so need to add
+				// THEN and a universal range.
 				tokenVec.insert(tokenVec.end(), Token(TokenListType__THEN, nullptr, "", index+2, "then"));
 				tokenVec.insert(tokenVec.end(), Token(TokenListType__RANGE,
 						GetUniversalRange(), "", index+3, "1-*"));
+				bGrepModeExtraTokens = true;
 			}
 			/* intentional fall-through */
 		}
@@ -379,7 +383,10 @@ void itemGroup::Compile(std::vector<Token> &tokenVec, unsigned int& index)
 				index++;
 				addItem(pItem);
 				TRACE_COMP_TOKEN << "Adding Condition unit " << pItem->Debug() << "\n";
-				
+				if (bGrepModeExtraTokens) {
+					TRACE_COMP << "- Inserted 2 more tokens for the elided `THEN` and universal range\n";
+					bGrepModeExtraTokens = false;
+				}
 			} catch (const SpecsException& e) {
 				if (g_bVerbose) {
 					std::cerr << "While parsing conditional expression, got: " << e.what(true) << "\n";
@@ -602,8 +609,8 @@ void itemGroup::Compile(std::vector<Token> &tokenVec, unsigned int& index)
 					predicateStackIdx--;
 					_start = predicateStack[predicateStackIdx].argIndex;
 					addItemBeforeEof(std::make_shared<ConditionItem>(ConditionItem::PRED_ENDIF), _start);
-					TRACE_COMP << "- Adding predicate ENDIF to IF condition at argIndex " 
-							<< _start << "\n";
+					TRACE_COMP << "- Adding implied predicate ENDIF to IF condition at argIndex " 
+							<< _start - 1 << "\n";
 					bAddedMissingPredicate = true;
 #ifdef DEBUG
 					if (g_bVerbose) std::cerr << "specs: Adding an ENDIF\n";
@@ -613,8 +620,8 @@ void itemGroup::Compile(std::vector<Token> &tokenVec, unsigned int& index)
 					predicateStackIdx--;
 					_start = predicateStack[predicateStackIdx].argIndex;
 					addItemBeforeEof(std::make_shared<ConditionItem>(ConditionItem::PRED_DONE), _start);
-					TRACE_COMP << "- Adding predicate DONE to WHILE condition at argIndex " 
-							<< _start << "\n";
+					TRACE_COMP << "- Adding implied predicate DONE to WHILE condition at argIndex " 
+							<< _start - 1 << "\n";
 					bAddedMissingPredicate = true;
 #ifdef DEBUG
 					if (g_bVerbose) std::cerr << "specs: Adding a DONE\n";

@@ -35,6 +35,9 @@ std::string RangePart::Debug()
 
 std::string RegularRangePart::Debug()
 {
+	if (_from==1 && _to==-1) {
+		return "Entire Record";
+	}
 	return "Range" + RangePart::Debug();
 }
 
