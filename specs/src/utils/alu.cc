@@ -250,12 +250,12 @@ PValue AluUnitLiteral::evaluate()
 
 void AluUnitNull::_serialize(std::ostream& os) const
 {
-	os << "dummy";
+	MYTHROW("AluUnitNull should never be serialized, as it has no value");
 }
 
 std::string AluUnitNull::_identify(bool bBare)
 {
-	return std::string("Dummy");
+	return std::string("Elided Function Argument");
 }
 
 PValue AluUnitNull::evaluate()
