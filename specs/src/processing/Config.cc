@@ -235,30 +235,35 @@ void readConfigurationFile(useKeyValueCB cb)
 	}
 
 	// Some built-in stuff
+	TRACE_ANY << "- Generated literals:\n";	
 #ifdef GITTAG
 	ExternalLiterals["version"] = dequote(STRINGIFY(GITTAG));
-	TRACE_ANY << "- Version: " << ExternalLiterals["version"] << "\n"; 
+	TRACE_ANY << "  - version: `" << ExternalLiterals["version"] << "`\n"; 
 #endif
 #ifdef LITERAL_PLATFORM
 	ExternalLiterals["platform"] = dequote(STRINGIFY(LITERAL_PLATFORM));
-	TRACE_ANY << "- Platform: " << ExternalLiterals["platform"] << "\n"; 
+	TRACE_ANY << "  - platform: `" << ExternalLiterals["platform"] << "`\n"; 
 #endif
 	ExternalLiterals["python"] = pythonInterfaceEnabled() ? "Enabled" : "Disabled";
-	TRACE_ANY << "- Python support: " << ExternalLiterals["python"] << "\n"; 
+	TRACE_ANY << "  - python: `" << ExternalLiterals["python"] << "`\n"; 
 
 #if CPP_STD_LEVEL >= 20
 	if (!ExternalLiterals.contains("cols")) {
 		ExternalLiterals["cols"] = getTerminalRowsAndColumns(false);
+		TRACE_ANY << "  - cols: `" << ExternalLiterals["cols"] << "`\n";
 	}
 	if (!ExternalLiterals.contains("rows")) {
 		ExternalLiterals["rows"] = getTerminalRowsAndColumns(true);
+		TRACE_ANY << "  - rows: `" << ExternalLiterals["rows"] << "`\n";
 	}
 #else
 	if (0==ExternalLiterals.count("cols")) {
 		ExternalLiterals["cols"] = getTerminalRowsAndColumns(false);
+		TRACE_ANY << "  - cols: `" << ExternalLiterals["cols"] << "`\n";
 	}
 	if (0==ExternalLiterals.count("rows")) {
 		ExternalLiterals["rows"] = getTerminalRowsAndColumns(true);
+		TRACE_ANY << "  - rows: `" << ExternalLiterals["rows"] << "`\n";
 	}
 #endif
 
@@ -270,16 +275,6 @@ void readConfigurationFile(useKeyValueCB cb)
 	ExternalLiterals["build-number"] = dequote(STRINGIFY(SPECS_BUILD_NUMBER));
 	ExternalLiterals["build-runid"] = dequote(STRINGIFY(SPECS_BUILD_RUNID));
 	ExternalLiterals["build-url"] = dequote(STRINGIFY(SPECS_BUILD_URL));
-	if (g_bTraceAny) {
-		traceStream() << 
-			"- build-commit: " << ExternalLiterals["build-commit"] << "\n" <<
-			"- build-branch: " << ExternalLiterals["build-branch"] << "\n" <<
-			"- build-time: " << ExternalLiterals["build-time"] << "\n" <<
-			"- build-source: " << ExternalLiterals["build-source"] << "\n" <<
-			"- build-number: " << ExternalLiterals["build-number"] << "\n" <<
-			"- build-runid: " << ExternalLiterals["build-runid"] << "\n" <<
-			"- build-url: " << ExternalLiterals["build-url"] << "\n";
-	}
 
 	// Compose build-info
 	std::string build_info = "Built ";
@@ -304,7 +299,19 @@ void readConfigurationFile(useKeyValueCB cb)
 	}
 	build_info += " at " + ExternalLiterals["build-time"] + (ExternalLiterals["build-source"] == "github" ? " UTC" : " local");
 	ExternalLiterals["build-info"] = build_info;
-	TRACE_ANY << "- build-info: " << ExternalLiterals["build-info"] << "\n";
+
+	if (g_bTraceAny) {
+		traceStream() << 
+			"  - build-commit: `" << ExternalLiterals["build-commit"] << "`\n" <<
+			"  - build-branch: `" << ExternalLiterals["build-branch"] << "`\n" <<
+			"  - build-time: `" << ExternalLiterals["build-time"] << "`\n" <<
+			"  - build-source: `" << ExternalLiterals["build-source"] << "`\n";
+		if (!ExternalLiterals["build-number"].empty()) traceStream() <<
+				"  - build-number: `" << ExternalLiterals["build-number"] << "`\n" <<
+				"  - build-runid: `" << ExternalLiterals["build-runid"] << "`\n" <<
+				"  - build-url: `" << ExternalLiterals["build-url"] << "`\n";
+		traceStream() << "  - build-info: `" << ExternalLiterals["build-info"] << "`\n";
+	}
 }
 
 bool configSpecLiteralExists(std::string& key)
