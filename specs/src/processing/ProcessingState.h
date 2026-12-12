@@ -78,6 +78,7 @@ public:
 	void breakValuesClear();
 	void resetBreaks();
 	bool needToEvaluate();
+	std::string& whyNotEvaluate();
 	bool runningOutLoop();
 	void setCondition(bool isTrue);
 	void observeIf();
@@ -111,8 +112,12 @@ private:
 	enum extremeBool {
 		bFalse,
 		bTrue,
+		bFalseAtElse,
+		bTrueAtElse,
 		bDontCare
 	};
+	static bool isTrue(extremeBool b) { return (b==bTrue || b==bTrueAtElse);}
+	static bool isFalse(extremeBool b) { return (b==bFalse || b==bFalseAtElse);}
 	char    m_pad;
 	bool m_wordSeparatorLocal;
 	std::string m_wordSeparator;
