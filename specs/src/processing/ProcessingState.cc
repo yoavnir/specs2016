@@ -514,20 +514,44 @@ bool ProcessingState::runningOutLoop()
 
 bool ProcessingState::needToEvaluate()
 {
-	return (((m_Conditions.empty()) || (m_Conditions.top() == bTrue)) && !runningOutLoop());
+	return (((m_Conditions.empty()) || (isTrue(m_Conditions.top()))) && !runningOutLoop());
 }
 
-void ProcessingState::setCondition(bool isTrue)
+std::string& ProcessingState::whyNotEvaluate()
 {
-	MYASSERT(m_Conditions.empty() || (bTrue == m_Conditions.top()));
-	m_Conditions.push(isTrue ? bTrue : bFalse);
+	static std::string sReasonIfFalse("the `IF` or `ELSEIF` condition evaluates to **false**");
+	static std::string sReasonIfDontCare("the condition doesn't matter as we already had a **true**");
+	static std::string sReasonIfTrue("the `IF` or `ELSEIF` condition evaluates to **true** and this is the `ELSE` arm");
+	static std::string sReasonWhileFalse("the `WHILE` condition evaluates to false");
+
+	if (runningOutLoop()) return sReasonWhileFalse;
+
+	MYASSERT(!m_Conditions.empty());
+
+	if (m_Conditions.top() == bFalse) {
+		return sReasonIfFalse;
+	}
+	if (m_Conditions.top() == bDontCare) {
+		return sReasonIfDontCare;
+	}
+	if (m_Conditions.top() == bFalseAtElse) {
+		return sReasonIfTrue;
+	}
+
+	MYTHROW("Misunderstood reason");
+}
+
+void ProcessingState::setCondition(bool _isTrue)
+{
+	MYASSERT(m_Conditions.empty() || (isTrue(m_Conditions.top())));
+	m_Conditions.push(_isTrue ? bTrue : bFalse);
 }
 
 void ProcessingState::observeIf()
 {
 	if (runningOutLoop()) return;
 	MYASSERT(!m_Conditions.empty());
-	MYASSERT((bFalse == m_Conditions.top()) || (bDontCare == m_Conditions.top()));
+	MYASSERT((isFalse(m_Conditions.top())) || (bDontCare == m_Conditions.top()));
 	m_Conditions.push(bDontCare);
 }
 
@@ -556,10 +580,10 @@ void ProcessingState::observeElse()
 	MYASSERT(!m_Conditions.empty());
 	switch (m_Conditions.top()) {
 	case bTrue:
-		m_Conditions.top() = bFalse;
+		m_Conditions.top() = bFalseAtElse;
 		break;
 	case bFalse:
-		m_Conditions.top() = bTrue;
+		m_Conditions.top() = bTrueAtElse;
 		break;
 	default:
 		;
@@ -581,6 +605,12 @@ void ProcessingState::observeElseIf(bool& evaluateCond)
 		m_Conditions.pop();  // the next setCondition will replace the entry
 		evaluateCond = true;
 		break;
+	case bFalseAtElse:
+	case bTrueAtElse:
+		{
+			std::string err = "ElseIf should never follow Else";
+			MYTHROW(err);
+		}
 	default:
 		// leave the bDontCare where it is.
 		TRACE_RUN << "don't care about the result, so don't need to evaluate...";

@@ -699,24 +699,24 @@ bool itemGroup::processDo(StringBuilder& sb, ProcessingState& pState, Reader* pR
 			pState.setFirst();
 			PSpecString ps = pState.currRecord();
 			pmRead->selectStream(pState.getActiveInputStream(), &ps);
-			TRACE_RUN << "\n**NOTE:** Replacing input stream to " << pState.getActiveInputStream() << "\n";
+			TRACE_RUN << " \n**NOTE:** Replacing input stream to " << pState.getActiveInputStream() << "\n";
 			pState.resetInputStreamFlag();
 			pState.setStringInPlace(ps);
 		}
 		PItem pit = m_items[i];
-		TRACE_RUN << "\n" << TRACE_BULLET_YELLOW_STAR << " **Spec Unit " << i << "** - `" << pit->Debug() << "`";
+		TRACE_RUN << "\n" << TRACE_BULLET_YELLOW_STAR << " **Spec Unit " << i << "** - `" << pit->Debug() << "`  \n";
 		if (!pit->ApplyUnconditionally() && !pState.needToEvaluate()) {
-			TRACE_RUN << " - Skipping because no need to evaluate\n";
+			TRACE_RUN << "**Skipping** because " << pState.whyNotEvaluate() << ".\n";
 			continue;
 		}
 		if (suspendUntilBreak && !pit->isBreak()) {
-			TRACE_RUN << " - Skipping because Spec Unit is suspended pending a break\n";
+			TRACE_RUN << "Skipping because Spec Unit is suspended pending a break\n";
 			continue;
 		}
 		if (pit->isBreak()) {
 			suspendUntilBreak = false;
 		}
-		TRACE_RUN << "  \n";
+
 		ApplyRet aRet = pit->apply(pState, &sb);
 		switch (aRet) {
 		case ApplyRet__ContinueWithDataWritten:
@@ -792,20 +792,26 @@ bool itemGroup::processDo(StringBuilder& sb, ProcessingState& pState, Reader* pR
 		}
 		case ApplyRet__EnterLoop:
 			pState.pushLoop(int(i));
+			TRACE_RUN << "entered loop.\n";
 			break;
 		case ApplyRet__DoneLoop:
 			i = pState.getLoopStart() - 1;  // subtracting 1 because the for loop increments
+			TRACE_RUN << "loop done.\n";
 			break;
 		case ApplyRet__EOF:
 			processingContinue = false;
+			TRACE_RUN << "\n";
 			break;
 		case ApplyRet__UNREAD:
 			if (!pRd->hasRunDry()) {
 				pRd->pushBack(pState.extractCurrentRecord());
+				TRACE_RUN << "Pushed back current record; ";
 			}
+			TRACE_RUN << "\n";
 			break;
 		case ApplyRet__Break:
 			suspendUntilBreak = true;
+			TRACE_RUN << "\n";
 			break;
 		case ApplyRet__SplitStart:
 		{
@@ -814,10 +820,12 @@ bool itemGroup::processDo(StringBuilder& sb, ProcessingState& pState, Reader* pR
 			activeSplitItem = pSplitItem;
 			splitPosition = i;
 			bSomethingWasDone = true;
+			TRACE_RUN << "\n";
 			break;
 		}
 		case ApplyRet__SplitContinue:
 			bSomethingWasDone = true;
+			TRACE_RUN << "\n";
 			break;
 		default:
 			std::string err = "Unexpected return code from TokenItem::apply: ";
