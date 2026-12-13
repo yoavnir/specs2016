@@ -17,7 +17,9 @@
 #include <cstdlib>   // for std::getenv
 #include <cstdio>    // for popen/_popen
 #include <array>     // for the shell command read buffer
+#if CPP_STD_LEVEL >= 20
 #include <numbers>   // for e_v and pi_v
+#endif
 #ifndef WIN64
 #include <sys/wait.h>  // for WIFEXITED/WEXITSTATUS
 #include <unistd.h>    // for mkstemp and close
