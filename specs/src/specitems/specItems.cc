@@ -1125,7 +1125,7 @@ ApplyRet SkipItem::apply(ProcessingState& pState, StringBuilder* pSB)
 		return ApplyRet__Continue;
 	}
 
-	PValue exprResult = evaluateExpression(m_RPNExpression, &g_counters, m_rawExpression);
+	PValue exprResult = evaluateExpression(m_RPNExpression, &g_counters, m_rawExpression, true);
 
 	TRACE_RUN << "Expression evaluates to " << exprResult->getStr() << "; ";
 
@@ -1244,7 +1244,7 @@ bool ConditionItem::evaluate()
 		ALUPerformAssignment(m_counter, m_assnOp, m_RPNExpression, &g_counters, m_rawExpression);
 		ret = g_counters.getPointer(m_counter)->getBool();
 	} else {
-		PValue exprResult = evaluateExpression(m_RPNExpression, &g_counters, m_rawExpression);
+		PValue exprResult = evaluateExpression(m_RPNExpression, &g_counters, m_rawExpression, true);
 		ret = exprResult->getBool();
 	}
 

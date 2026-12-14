@@ -407,7 +407,7 @@ bool convertAluVecToPostfix(AluVec& source, AluVec& dest, bool clearSource);
 
 bool breakAluVecByComma(AluVec& source, AluVec& dest, std::string& rawExpression);
 
-PValue evaluateExpression(AluVec& expr, ALUCounters* pctrs, std::string& rawExpression);
+PValue evaluateExpression(AluVec& expr, ALUCounters* pctrs, std::string& rawExpression, bool bAsBoolean = false);
 
 void ALUPerformAssignment(ALUCounterKey& k, POperator pAss, AluVec& expr, ALUCounters* pctrs, std::string& rawExpression);
 

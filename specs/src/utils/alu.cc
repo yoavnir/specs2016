@@ -1966,6 +1966,8 @@ bool convertAluVecToPostfix(AluVec& source, AluVec& dest, bool clearSource)
 std::string value2MD(PValue pv)
 {
 	static const std::string _nothing(" nothing** ");
+	static const std::string _exact(" (exact)");
+	static const std::string _inexact("");
 	if (!pv) return _nothing;
 	std::string ret;
 	std::string s = pv->getStr();
@@ -1975,10 +1977,10 @@ std::string value2MD(PValue pv)
 	}
 #endif
 	if (std::string::npos!=s.find("\n")) {
-		ret += ":**\n```\n";
+		ret += ":**" + (pv->isExact() ? _exact : _inexact) + "\n```\n";
 		ret += s + "\n```\n";
 	} else {
-		ret += "** `"+s+"`";
+		ret += "** `" + s + "`" + (pv->isExact() ? _exact : _inexact);
 	}
 	return ret;
 }
@@ -1988,9 +1990,9 @@ std::string value2MD(PValue pv)
 	if TRACING_ALU_RUN {                               \
 	  	PValue v = (item);                             \
 		if (npopped) {                                 \
- 			traceStream() << "- **Popping " << npopped << " items off of the stack and pushing" << value2MD(v) << txt << "\n"; \
+ 			traceStream() << "- **Popping " << npopped << " items off of the stack and pushing" << value2MD(v) << " - value from " << txt; \
 		} else {                                       \
- 			traceStream() << "- **Pushing onto the stack" << value2MD(v) << txt << "\n"; \
+ 			traceStream() << "- **Pushing onto the stack" << value2MD(v) << " - value from " << txt; \
 		}                                              \
 		computeStack.push(v);                          \
 	}                                                  \
@@ -2024,7 +2026,7 @@ std::string value2MD(PValue pv)
 
 #endif
 
-PValue evaluateExpression(AluVec& expr, ALUCounters* pctrs, std::string& rawExpression)
+PValue evaluateExpression(AluVec& expr, ALUCounters* pctrs, std::string& rawExpression, bool bAsBoolean)
 {
 	std::stack<PValue> computeStack;
 	PValue arg1;
@@ -2038,9 +2040,11 @@ PValue evaluateExpression(AluVec& expr, ALUCounters* pctrs, std::string& rawExpr
 	if TRACING_SPECS_RUN pushTraceStream();
 	if TRACING_ALU_RUN {
 		if (rawExpression.empty()) {
-			traceStream() << "\n### Evaluate RPN Expression `" << AluVec2String(expr, false) << "`\n"; 
+			traceStream() << "\n### Evaluate RPN Expression `" << AluVec2String(expr, false) << 
+				"`" << (bAsBoolean ? " as a boolean" : "") << "\n"; 
 		} else {
-			traceStream() << "\n### Evaluate `" << rawExpression << "`\n";
+			traceStream() << "\n### Evaluate `" << rawExpression << "`" << 
+				(bAsBoolean ? " as a boolean" : "") << "\n";
 		}
 	}
 	int index = 0;
@@ -2057,23 +2061,23 @@ PValue evaluateExpression(AluVec& expr, ALUCounters* pctrs, std::string& rawExpr
 #endif
 		switch (pUnit->type()) {
 		case UT_LiteralNumber:
-			COMPUTE_STACK_PUSH(0, pUnit->evaluate()," - value from literal number");
+			COMPUTE_STACK_PUSH(0, pUnit->evaluate(), "literal number\n");
 			break;
 		case UT_FieldIdentifier:
 			COMPUTE_STACK_PUSH_FI(0, pUnit);
 			break;
 		case UT_InputRecord:
-			COMPUTE_STACK_PUSH(0, pUnit->evaluate()," - value from input record");
+			COMPUTE_STACK_PUSH(0, pUnit->evaluate(), "input record\n");
 			break;
 		case UT_OutputRecord:
-			COMPUTE_STACK_PUSH(0, pUnit->evaluate()," - value from output record");
+			COMPUTE_STACK_PUSH(0, pUnit->evaluate(),"output record\n");
 			break;
 		case UT_Null:
-			COMPUTE_STACK_PUSH(0, pUnit->evaluate()," - value from nothing");
+			COMPUTE_STACK_PUSH(0, pUnit->evaluate(),"nothing\n");
 			break;
 		case UT_Counter: {
 			auto pCtr = std::dynamic_pointer_cast<AluUnitCounter>(pUnit);
-			COMPUTE_STACK_PUSH(0, pCtr->compute(pctrs), " - value from counter");
+			COMPUTE_STACK_PUSH(0, pCtr->compute(pctrs), "counter\n");
 			break;
 		}
 		case UT_UnaryOp:
@@ -2081,7 +2085,7 @@ PValue evaluateExpression(AluVec& expr, ALUCounters* pctrs, std::string& rawExpr
 			arg1 = computeStack.top();
 			computeStack.pop();
 			// computeStack.push(pUnit->compute(arg1));
-			COMPUTE_STACK_PUSH(1, pUnit->compute(arg1), " - value from unary operator");
+			COMPUTE_STACK_PUSH(1, pUnit->compute(arg1), "unary operator\n");
 			break;
 		case UT_BinaryOp:
 			MYASSERT(computeStack.size()>=2);
@@ -2089,8 +2093,11 @@ PValue evaluateExpression(AluVec& expr, ALUCounters* pctrs, std::string& rawExpr
 			computeStack.pop();
 			arg1 = computeStack.top();
 			computeStack.pop();
-			// computeStack.push(pUnit->compute(arg1,arg2));
-			COMPUTE_STACK_PUSH(2, pUnit->compute(arg1,arg2), " - value from binary operator");
+			result = pUnit->compute(arg1,arg2);
+			COMPUTE_STACK_PUSH(2, result, "binary operator");
+			if (bAsBoolean) {
+				TRACE_ALURUN << " (**" << (result->getBool() ? "true" : "false") << "**)\n";
+			}
 			break;
 		case UT_Identifier: {
 			MYASSERT(computeStack.size() >= pUnit->countOperands());
@@ -2163,7 +2170,7 @@ PValue evaluateExpression(AluVec& expr, ALUCounters* pctrs, std::string& rawExpr
 			default:
 				break;
 			}
-			COMPUTE_STACK_PUSH(pUnit->countOperands(), result, " - result of function evaluation");
+			COMPUTE_STACK_PUSH(pUnit->countOperands(), result, "function evaluation\n");
 			break;
 			default:
 				std::string err = "Logic error, should not have gotten this type of Unit: " + pUnit->_identify();
@@ -2186,7 +2193,10 @@ PValue evaluateExpression(AluVec& expr, ALUCounters* pctrs, std::string& rawExpr
 	if TRACING_ALU_RUN {
 		traceStream() << "\n#### Result\n**Expression evaluated to" << value2MD(ret) 
 			<< " (" << ((ret->isExact()) ? "exact " : "inexact ")
-			<< ALUCounterType2Str[ret->getType()] << ")\n";
+			<< ALUCounterType2Str[ret->getType()] << ")";
+		if (bAsBoolean) traceStream() << " which is treated as " <<
+			(ret->getBool() ? "**true**\n" : "**false**\n");
+		else traceStream() << "\n";
 	}
 	if TRACING_SPECS_RUN traceAccumulateStrings(popTraceStream());
 #endif
