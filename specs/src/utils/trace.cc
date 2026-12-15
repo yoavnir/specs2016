@@ -56,6 +56,12 @@ void traceAccumulateStrings(const std::string& s)
 	g_accumulatedString += s;
 }
 
+// Were any trace strings accumulated?
+bool traceStringsAccumulated()
+{
+	return !g_accumulatedString.empty();
+}
+
 // Return the accumulated strings, clearing the buffer
 std::string traceReturnAccumulatedStrings()
 {
@@ -64,7 +70,7 @@ std::string traceReturnAccumulatedStrings()
 	return ret;
 }
 
-std::string PS2MD(PSpecString ps, const char* title)
+std::string PS2MD(PSpecString ps, const char* title, const char* bullet)
 {
 	if (0==ps->length()) {
 		std::string ret("**[");
@@ -73,7 +79,9 @@ std::string PS2MD(PSpecString ps, const char* title)
 		return ret;
 	}
 	if (std::string::npos!=ps->find("\n")) {
-		std::string ret("**[");
+		std::string ret;
+		if (bullet) ret += bullet;
+		ret += " **[";
 		ret += title;
 		ret += "]**\n```\n";
 		ret += *ps;
@@ -82,7 +90,9 @@ std::string PS2MD(PSpecString ps, const char* title)
 		else ret += "\n```\n";
 		return ret;
 	} else {
-		std::string ret("**[");
+		std::string ret;
+		if (bullet) ret += bullet;
+		ret += " **[";
 		ret += title;
 		ret += "]**: `";
 		ret += *ps;

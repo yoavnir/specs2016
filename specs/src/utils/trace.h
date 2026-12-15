@@ -23,11 +23,14 @@ std::string popTraceStream();
 // Accumulate strings into a large buffer
 void traceAccumulateStrings(const std::string& s);
 
+// Are any strings accumulated?
+bool traceStringsAccumulated();
+
 // Return the accumulated strings, clearing the buffer
 std::string traceReturnAccumulatedStrings();
 
 // Print out a PSpecString as markdown
-std::string PS2MD(PSpecString ps, const char* title);
+std::string PS2MD(PSpecString ps, const char* title, const char* bullet = NULL);
 
 #if CPP_STD_LEVEL >= 20
 
