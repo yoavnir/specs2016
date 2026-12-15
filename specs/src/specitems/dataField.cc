@@ -408,7 +408,7 @@ void DataField::interpretComposedOutputPlacement(std::string& outputPlacement)
 }
 
 std::string DataField::Debug() {
-	std::string ret = "{Source=";
+	std::string ret = "Data Field {Source=";
 	if (m_label) ret = ret + m_label + ':';
 	ret += m_InputPart->Debug();
 	/* conversion and stripping go here */

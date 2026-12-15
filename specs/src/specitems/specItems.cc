@@ -735,7 +735,8 @@ bool itemGroup::processDo(StringBuilder& sb, ProcessingState& pState, Reader* pR
 			}
 			if (pState.shouldWrite() && !pState.printSuppressed(g_printonly_rule)) {
 				if (bSomethingWasDone) {
-					TRACE_RUN << "Printing string-builder string:  \n" << PS2MD(sb.outputRecord(),"OUTPUT");
+					TRACE_RUN << " At WRITE unit, writing output record:  \n" << 
+						PS2MD(sb.outputRecord(), "OUTPUT", TRACE_BULLET_RED_FLAME);
 					pState.getCurrentWriter()->Write(sb.GetString(), tmr);
 				} else {
 					TRACE_RUN << "Printing an empty string\n";
@@ -772,7 +773,6 @@ bool itemGroup::processDo(StringBuilder& sb, ProcessingState& pState, Reader* pR
 		case ApplyRet__ReadStop:
 		{
 			MYASSERT_WITH_MSG(pState.getActiveInputStation() != STATION_SECOND, "Cannot READ or READSTOP during SELECT SECOND");
-			TRACE_RUN << "Reading record...";
 			ps = pRd->get(tmr, rdrCounter);
 			if (!ps) {
 				TRACE_RUN << "failed to read...";
@@ -784,7 +784,7 @@ bool itemGroup::processDo(StringBuilder& sb, ProcessingState& pState, Reader* pR
 					processingContinue = false; // Stop processing if no extra record is available
 				}
 			} else {
-				TRACE_RUN << "Read:  \n" << PS2MD(ps,"read");
+				TRACE_RUN << "Reading record:  \n" << PS2MD(ps, "read", TRACE_BULLET_BLUE_DIAMOND);
 				pState.incrementExtraReads();
 			}
 			pState.setString(ps, false);
@@ -838,7 +838,8 @@ bool itemGroup::processDo(StringBuilder& sb, ProcessingState& pState, Reader* pR
 	if (activeSplitItem && activeSplitItem->hasMorePieces()) {
 		// Write current output record
 		if (pState.shouldWrite() && !pState.printSuppressed(g_printonly_rule)) {
-			TRACE_RUN << "\n**Mid-split** - writing output record:  \n" << PS2MD(sb.outputRecord(),"OUTPUT");
+			TRACE_RUN << " At SPLIT unit, writing output record:  \n" << 
+				PS2MD(sb.outputRecord(),"OUTPUT", TRACE_BULLET_RED_FLAME);
 			pState.getCurrentWriter()->Write(sb.GetString(), tmr);
 		}
 		
@@ -863,9 +864,8 @@ bool itemGroup::processDo(StringBuilder& sb, ProcessingState& pState, Reader* pR
 
 	} while (true);
 
-	TRACE_RUN << "\nAll done. Can now dump the reserved ALU run stuff\n";
-
-	if (__builtin_expect(g_bDebugAluRun && g_bDebugSpecsRun, false)) {
+	if (__builtin_expect(g_bDebugAluRun && g_bDebugSpecsRun, false) && traceStringsAccumulated()) {
+		TRACE_RUN << "\nAll done. Here are the traces from ALU evaluations:\n";
 		traceStream() << traceReturnAccumulatedStrings();
 	}
 
@@ -883,8 +883,8 @@ void itemGroup::process(StringBuilder& sb, ProcessingState& pState, Reader& rd, 
 		pState.setFirst();
 		pState.incrementCycleCounter();
 
-		TRACE_RUN << "\n## Cycle " << pState.getIterationCount()
-			<< "\n\n### The Record:  \n" << PS2MD(ps, "INPUT");
+		TRACE_RUN << "\n## Cycle " << pState.getIterationCount() <<  "\n\n### The Record\n" << 
+			 PS2MD(ps, "INPUT", TRACE_BULLET_BLUE_DIAMOND);
 
 		if (g_bShowProgress && (time(nullptr)!=progressTick)) {
 			progressTick = time(nullptr);
@@ -900,8 +900,11 @@ void itemGroup::process(StringBuilder& sb, ProcessingState& pState, Reader& rd, 
 			} else {
 				PSpecString pOutString = sb.GetString();
 				if (!bPrintSuppressed && pState.shouldWrite()) {
+					TRACE_RUN << "\n### At cycle end\n" << 
+						PS2MD(pOutString, "OUTPUT", TRACE_BULLET_RED_FLAME);
 					pState.getCurrentWriter()->Write(pOutString, tmr);
 				} else {
+					TRACE_RUN << "\n### At cycle end\nWriting is suppressed\n";
 					pState.resetNoWrite();
 				}
 			}
