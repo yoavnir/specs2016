@@ -78,7 +78,7 @@ std::string PS2MD(PSpecString ps, const char* title, const char* bullet)
 		ret += "]**: (empty)\n";
 		return ret;
 	}
-	if (std::string::npos!=ps->find("\n")) {
+	if (std::string::npos!=ps->find("\n") || ps->length() > SPECS_TRACE_LINE_LENGTH) {
 		std::string ret;
 		if (bullet) ret += bullet;
 		ret += " **[";
@@ -99,4 +99,14 @@ std::string PS2MD(PSpecString ps, const char* title, const char* bullet)
 		ret += "`\n";
 		return ret;
 	}
+}
+
+std::string traceShortenedForm(std::string& s)
+{
+	if (s.length() <= INLINE_LITERAL_LENGTH) return s;
+
+	size_t fragLen = (INLINE_LITERAL_LENGTH - 30) / 2; // 30 is the size of the "...[111 characters elided]..." string
+
+	return s.substr(0,fragLen) + "...[" + std::to_string(s.length()-2*fragLen) + 
+			" characters elided]..." + s.substr(s.length()-fragLen, fragLen);
 }
