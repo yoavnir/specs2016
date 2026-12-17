@@ -689,7 +689,7 @@ void normalizeTokenList(std::vector<Token> *tokList)
 					MYTHROW(err);
 				}
 				TRACE_COMP << "- Setting the **range** for token " << i << " (" << tok.Debug() 
-						<< ") from the next token - `" << nextTok.Range()->Debug() << "` and removing the next token.\n";
+						<< ") from the next token - `" << nextTok.Range()->Debug() << "` and removing that next token.\n";
 				tok.setRange(nextTok.Range());
 				tokList->erase(tokList->begin()+(i+1));
 			}
@@ -714,7 +714,7 @@ void normalizeTokenList(std::vector<Token> *tokList)
 						MYTHROW(err);
 					}
 					TRACE_COMP << "- " << TokenListType__2str(tok.Type()) << ": Setting literal on token " << i 
-							<< " to literal of next token - `" << getLiteral(nextTok) << "` and removing the next one.\n";
+							<< " to the literal of the next token - `" << getLiteral(nextTok) << "` - and removing that next token.\n";
 					tok.setLiteral(getLiteral(nextTok));
 					tokList->erase(tokList->begin()+(i+1));
 				} else if (nextTok.Type()==TokenListType__RANGE) {
@@ -729,7 +729,7 @@ void normalizeTokenList(std::vector<Token> *tokList)
 						MYTHROW(err);
 					}
 					TRACE_COMP << "- " << TokenListType__2str(tok.Type()) << ": Setting literal on token " << i
-							<< " to the number from the range of the next token - " << num << " - and removing the next one.\n";
+							<< " to the number from the range of the next token - " << num << " - and removing that next token.\n";
 					tok.setLiteral(std::to_string(num));
 					tokList->erase(tokList->begin()+(i+1));
 				} else {
@@ -743,12 +743,12 @@ void normalizeTokenList(std::vector<Token> *tokList)
 		{
 			if (tok.Literal()=="") {
 				TRACE_COMP << "- " << TokenListType__2str(tok.Type()) << ": Setting the literal of token " << i 
-						<< " to literal of next token as it may be a field identifier - " << getLiteral(nextTok)
-						<< " - and removing the next token.\n";
+						<< " to the literal of the next token as it may be a field identifier - " << getLiteral(nextTok)
+						<< " - and removing that next token.\n";
 				if (mayBeFieldIdentifier(nextTok)) {
 					TRACE_COMP << "- " << TokenListType__2str(tok.Type()) << ": Setting the literal of token " << i 
-							<< " to literal of next token as it may be a field identifier - " << getLiteral(nextTok)
-							<< " - and removing the next token.\n";
+							<< " to literal of the next token as it may be a field identifier - " << getLiteral(nextTok)
+							<< " - and removing that next token.\n";
 					tok.setLiteral(getLiteral(nextTok));
 					tokList->erase(tokList->begin()+(i+1));
 				} else if (TokenListType__PRINTONLY == tok.Type() && TokenListType__EOF == nextTok.Type()) {
@@ -958,7 +958,7 @@ void normalizeTokenList(std::vector<Token> *tokList)
 					}
 					separator = maybeSep.Literal();
 					tokList->erase(tokList->begin()+(i+1));
-					TRACE_COMP << "- " << TokenListType__2str(tok.Type()) << " token " << i << ": Treating next token's literal - "
+					TRACE_COMP << "- " << TokenListType__2str(tok.Type()) << " token " << i << ": Treating the next token's literal - "
 							<< separator << " - and removing that next token.\n";
 					// If the WS token's literal was empty, it hasn't absorbed its value yet
 					if (separator.empty() && i+1 < tokList->size() && mayBeLiteral(tokList->at(i+1))) {
