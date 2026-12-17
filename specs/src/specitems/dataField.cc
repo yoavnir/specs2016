@@ -467,7 +467,7 @@ ApplyRet DataField::apply(ProcessingState& pState, StringBuilder* pSB)
 	if (!pInput) pInput = mkSpecString();
 
 	if TRACING_SPECS_RUN {
-		if (std::string::npos!=pInput->find("\n") || pInput->length() > INLINE_LITERAL_LENGTH) {
+		if (std::string::npos!=pInput->find("\n") || pInput->length() > 80) {
 			TRACE_RUN << PS2MD(pInput,"data field source");
 		} else {
 			TRACE_RUN << "Source: `" << *pInput << "`; ";
