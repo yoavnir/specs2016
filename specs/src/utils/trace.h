@@ -6,9 +6,6 @@
 
 extern bool g_bTraceAny;
 
-#define SPECS_TRACE_LINE_LENGTH 92
-#define INLINE_LITERAL_LENGTH   70
-
 // Destination stream for trace output (--trace-*).
 std::ostream& traceStream();
 
@@ -34,9 +31,6 @@ std::string traceReturnAccumulatedStrings();
 
 // Print out a PSpecString as markdown
 std::string PS2MD(PSpecString ps, const char* title, const char* bullet = NULL);
-
-// shortened form of a too long string
-std::string traceShortenedForm(std::string& s);
 
 #if CPP_STD_LEVEL >= 20
 

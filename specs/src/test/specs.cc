@@ -555,8 +555,6 @@ int main (int argc, char** argv)
 		// produces no output) would emit a spurious empty line here, because
 		// GetString() manufactures an empty string when nothing was built.
 		if (bSomethingWasDone && ps.shouldWrite() && !ps.printSuppressed(g_printonly_rule)) {
-			TRACE_RUN << "\n### At run-out cycle end\n" << 
-						PS2MD(pstr, "OUTPUT", TRACE_BULLET_RED_FLAME);
 			auto pSW = std::dynamic_pointer_cast<SimpleWriter>(ps.getCurrentWriter());
 			pSW->Write(pstr,timer);
 		} else {

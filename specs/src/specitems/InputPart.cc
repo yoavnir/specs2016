@@ -2,7 +2,6 @@
 #include "processing/Config.h"
 #include "utils/TimeUtils.h"
 #include "utils/ErrorReporting.h"
-#include "utils/trace.h"
 #include "processing/Reader.h"
 #include "item.h"
 #include <math.h>
@@ -12,7 +11,7 @@ extern outputAgent* g_pOutputAgent;
 
 std::string LiteralPart::Debug()
 {
-	return "/" + traceShortenedForm(m_Str) + "/";
+	return "/" + m_Str + "/";
 }
 
 PSpecString LiteralPart::getStr(ProcessingState& pState)

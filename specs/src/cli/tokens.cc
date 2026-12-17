@@ -163,8 +163,8 @@ std::string Token::Debug()
 #undef X
 
 #define X(t,r,l) case TokenListType__##t: \
-					if (r) { if (m_pRange) ret += m_pRange->Debug() + " | "; else ret += "-- | "; } else ret += "n/a |"; \
-					if (l) { if (m_literal.empty()) ret += " -- |\n"; else ret = ret + "`" + m_literal + "`|\n"; } else ret += "n/a |\n"; \
+					if (r) { if (m_pRange) ret += m_pRange->Debug() + " | "; else ret += "-- | "; } else ret += "n/a | "; \
+					if (l) { if (m_literal.empty()) ret += "-- |\n"; else ret = ret + "`" + m_literal + "` |\n"; } else ret += "n/a |\n"; \
 					break;
 std::string Token::DebugMarkdown(unsigned int index)
 {
