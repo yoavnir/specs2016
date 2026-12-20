@@ -14,6 +14,15 @@ This version is liberally based on the [**CMS Pipelines User's Guide and Referen
 
 News
 ====
+Some date in the future: Version with HomeBrew support is here
+
+What's new:
+ * Can install on a Mac with `brew install specs2016`
+
+**NOTE**: Maybe will need to specify a private tap as we don't have notability
+
+---
+
 30-Nov-2026: Version 1.1.0 is here
 
 What's new:
@@ -21,20 +30,6 @@ What's new:
  * Syntax definition and colorization, including guidebook examples
  * Usability enhancements (`.spec` suffix)
  * C++20
-
----
-
-7-Sep-2026: Version 1.0.0 is here
-
-What's new:
- * Rolling context allows processing previous and future records.
- * Exactness in Python function arguments and return value.
- * Shell command execution from ALU functions (`exec`, `exc1`, `excrc`, `excerr`).
- * Build information system-defined labels, such as `@build-info` and `@build-url`.
- * Packages for Linux, Mac OS and Windows, bundled with Python 3.12.[^pythonwindows]
- * New guidebook.
- * Debugging aids for GDB.
-
 
 Sources
 =======
