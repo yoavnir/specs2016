@@ -311,7 +311,10 @@ int main (int argc, char** argv)
 		if (g_specFile != "") {
 			traceStream() << "file `" << g_specFile << "`.\n";
 		} else {
-			traceStream() << "the command line.\n";
+			traceStream() << "the command line.  \n";
+		}
+		if (g_bShellCmd) {
+			traceStream() << "**NOTE:** specs output will be executed as shell commands.  \n";
 		}
 	}
 
