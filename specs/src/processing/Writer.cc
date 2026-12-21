@@ -10,6 +10,7 @@
 #include "utils/ErrorReporting.h"
 #include "Reader.h"
 #include "utils/directives.h"
+#include "utils/trace.h"
 #include "Config.h"
 #include "Writer.h"
 
@@ -139,13 +140,22 @@ SimpleWriter::~SimpleWriter() {
 #else		
 		std::shared_ptr<std::ostringstream> pScript = std::dynamic_pointer_cast<std::ostringstream>(m_File);
 		std::string script(pScript->str());
+		TRACE_RUN << "\n# Exeuting the output records\nBelow is the script with the commands to run:\n```\n" << script << "```\n";
 		pipeType pipe = execCmd(script);
 #endif
 		if (pipe) {
 			auto pRd = std::make_shared<StandardReader>(pipe);
 			PSpecString rec;
-			while (!pRd->endOfSource() && (rec = pRd->getNextRecord())) {
-				std::cout << *rec << "\n";
+			if (g_bDebugSpecsRun) {
+				traceStream() << "## Command Execution Output\n```\n";
+				while (!pRd->endOfSource() && (rec = pRd->getNextRecord())) {
+					traceStream() << *rec << "\n";
+					std::cout << *rec << "\n";
+				}
+			} else {
+				while (!pRd->endOfSource() && (rec = pRd->getNextRecord())) {
+					std::cout << *rec << "\n";
+				}
 			}
 		}
 #ifdef WIN64
