@@ -450,7 +450,7 @@ int main (int argc, char** argv)
 				TRACE_RUN << " from standard input\n";
 				pRd = std::make_shared<StandardReader>();
 			} else {
-				TRACE_RUN << " from primary input pipe\n";
+				TRACE_RUN << " from the output of the command `" << g_incmd << "`\n";
 				pRd = std::make_shared<StandardReader>(primaryInputPipe());
 			}
 		} else {
