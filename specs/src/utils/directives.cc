@@ -102,6 +102,7 @@ void processPlusDirective(std::string& dirline)
 	} else if (directive=="+IN") {
 		// Like in The Highlander, there can only be one
 		MYASSERT(g_primaryInput==nullptr);
+		MYASSERT_WITH_MSG(g_incmd.empty(), "Cannot use the --inCmd switch when the specification contains a +IN directive");
 
 		auto pipe = execCmd(dirline);
 		if (!pipe) {
@@ -109,6 +110,7 @@ void processPlusDirective(std::string& dirline)
 			MYTHROW(err);
 		}
 		setPrimaryInputPipe(pipe);
+		g_incmd = dirline;
 	} else {
 		std::string err = "Unknown directive: " + directive;
 		MYTHROW(err);
