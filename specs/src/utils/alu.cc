@@ -991,7 +991,7 @@ std::string AluOtherToken::_identify(bool bBare)
 	case UT_OpenParenthesis:
 		return bBare ? "(" : "Open Bracket - (";
 	case UT_ClosingParenthesis:
-		return bBare ? "(" : "Close Bracket - )";
+		return bBare ? ")" : "Close Bracket - )";
 	case UT_Comma:
 		return bBare ? "," : "COMMA - ,";
 	default:
@@ -1664,7 +1664,7 @@ bool breakAluVecByComma(AluVec& source, AluVec& dest, std::string& rawExpression
 		MYTHROW("Entered with non-empty destination vec.");
 	}
 
-	if TRACING_ALU_RUN rawExpression = "";
+	if TRACING_SPECS_COMPILE rawExpression = "";
 	for (PUnit pUnit : source) {
 		countUnits++;
 		switch(pUnit->type()) {
@@ -1688,7 +1688,7 @@ bool breakAluVecByComma(AluVec& source, AluVec& dest, std::string& rawExpression
 		}
 		else {
 			dest.push_back(pUnit);
-			if TRACING_ALU_RUN rawExpression += pUnit->_identify(true);
+			if TRACING_SPECS_COMPILE rawExpression += pUnit->_identify(true);
 		}
 	}
 
