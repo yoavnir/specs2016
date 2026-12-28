@@ -55,8 +55,8 @@ std::string traceShortenedForm(std::string& s);
 
 #define TRACE_RUN if (g_bDebugSpecsRun) traceStream()
 #define TRACE_COMP if (g_bDebugSpecsCompile) traceStream()
-#define TRACE_ALURUN if (g_bDebugSpecsRun) traceStream()
-#define TRACE_ALUCOMP if (g_bDebugSpecsCompile) traceStream()
+#define TRACE_ALURUN if (g_bDebugAluRun) traceStream()
+#define TRACE_ALUCOMP if (g_bDebugAluCompile) traceStream()
 #define TRACE_ANY if (g_bTraceAny) traceStream()
 
 #define TRACING_SPECS_RUN     (__builtin_expect(g_bDebugSpecsRun, false))

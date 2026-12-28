@@ -11,12 +11,12 @@
 #include <fstream>
 #include <cmath>
 #include <cstring>  // for std::strcmp
-#include <stack>
 #include <algorithm>
 #include <iomanip>
 #include "ErrorReporting.h"
 #include "alu.h"
 #include "aluFunctions.h"
+#include "aluFuncElidedArgs.h"
 #include "processing/Config.h"  // for configured literals
 #include "processing/Reader.h"  // for g_pReader
 #include "specitems/specItems.h"  // for MAX_CONTEXT_SIZE
@@ -26,6 +26,7 @@ extern stateQueryAgent* g_pStateQueryAgent;
 extern outputAgent* g_pOutputAgent;
 extern unsigned int g_forwardContext;
 extern unsigned int g_backwardContext;
+extern ElidedArgumentStack g_ElidedArgumentStack;
 
 // Sentinel pointer for out-of-bounds values
 PValue g_pOOBValue = std::make_shared<ALUValue>(std::string(""));
@@ -318,7 +319,7 @@ PValue AluUnitFieldIdentifier::evaluate()
 	}
     try {
 	    return mkValue(g_fieldIdentifierGetter->Get(m_id));
-    } catch (const SpecsException& e) {
+    } catch ([[maybe_unused]] const SpecsException& e) {
         std::string err = std::string("At run-out cycle, field identifier <") + m_id + "> used as argument to a non-statistical function";
         MYTHROW(err);
     }
@@ -1019,6 +1020,7 @@ AluFunction::AluFunction(std::string& _s)
 
 	mp_Func = nullptr;
 	m_pExternalFunc = nullptr;
+	m_ArgElisionReported = 0;
 
 	ALU_FUNCTION_LIST
 #ifdef DEBUG
@@ -1136,6 +1138,13 @@ PValue AluFunction::compute(PValue op1, PValue op2, PValue op3, PValue op4, PVal
 	return (AluFunc5(mp_Func))(op1,op2,op3,op4,op5);
 }
 
+void AluFunction::argElided(bool _elided)
+{
+	MYASSERT(m_ArgElisionReported++ < m_ArgCount);
+	if (_elided && !m_reliesOnInput && elidedImpliesRead(m_FuncName, m_ArgElisionReported)) {
+		m_reliesOnInput = true;
+	}
+}
 
 /*
  * Code for parsing expressions and assignments
@@ -1186,11 +1195,11 @@ void dumpAluVec(const char* title, AluVec& vec, int pointer = -1)
 	std::ostream& os = traceStream();
 
 	if (0==vec.size()) {
-		os << "- **" << title << "**: ALU Vector empty";
+		os << "\n**" << title << "**: ALU Vector empty";
 		return;
 	}
 
-	os << "- **" << title << "**: ALU Vector with " << vec.size() << " items:\n```\n";
+	os << "\n**" << title << "**: ALU Vector with " << vec.size() << " items:\n```\n";
 	int index = 0;
 	for (PUnit pUnit : vec) {
 		if (index==pointer) {
@@ -1820,6 +1829,8 @@ bool convertAluVecToPostfix(AluVec& source, AluVec& dest, bool clearSource)
 	int stepNumber = 0;
 #endif
 
+	TRACE_ALUCOMP << "\n### Converting to Postfix form while checking elided arguments\n";
+
 	bool     bExpectNullArgument = false;
 	functionNestingStack fstack;
 
@@ -1845,6 +1856,8 @@ bool convertAluVecToPostfix(AluVec& source, AluVec& dest, bool clearSource)
 				dest.push_back(std::make_shared<AluUnitNull>());
 				availableOperands++;
 			}
+			g_ElidedArgumentStack.ReportElision(bExpectNullArgument);
+			g_ElidedArgumentStack.NoticeComma();
 			bExpectNullArgument = true;
 			break;
 		case UT_AssignmentOp:
@@ -1865,6 +1878,7 @@ bool convertAluVecToPostfix(AluVec& source, AluVec& dest, bool clearSource)
 			break;
 		case UT_Identifier: {	// a function
 			auto pFunc = std::dynamic_pointer_cast<AluFunction>(pUnit);
+			g_ElidedArgumentStack.NoticeFunction(pFunc);
 			operatorStack.push(pUnit);
 			fstack.push(pFunc->getName(), pFunc->countOperands(), availableOperands);
 			bExpectNullArgument = false;
@@ -1899,6 +1913,7 @@ bool convertAluVecToPostfix(AluVec& source, AluVec& dest, bool clearSource)
 		}
 		case UT_OpenParenthesis:
 			operatorStack.push(pUnit);
+			g_ElidedArgumentStack.NoticeOpenParenthesis();
 			bExpectNullArgument = true;
 			break;
 		case UT_ClosingParenthesis:
@@ -1921,14 +1936,22 @@ bool convertAluVecToPostfix(AluVec& source, AluVec& dest, bool clearSource)
 								std::to_string(fstack.argc()) + ")";
 						MYTHROW(err);
 					}
+
+					if (availableOperands - fstack.availBefore() != g_ElidedArgumentStack.currentCoveredArgs()) {
+						// for last non-elided argument before the closing bracket
+						g_ElidedArgumentStack.ReportElision(false);
+					}
+
 					while (availableOperands < (fstack.availBefore() + fstack.argc())) {
 						dest.push_back(std::make_shared<AluUnitNull>());
+						g_ElidedArgumentStack.ReportElision(true /* bElided */);
 						availableOperands++;
 					}
 					availableOperands = availableOperands + 1 - operatorStack.top()->countOperands();
 					dest.push_back(operatorStack.top());
 					operatorStack.pop();
 					fstack.pop();
+					g_ElidedArgumentStack.NoticeCloseParenthesis();
 				}
 			}
 			bExpectNullArgument = false;
@@ -1953,7 +1976,8 @@ bool convertAluVecToPostfix(AluVec& source, AluVec& dest, bool clearSource)
 
 #ifdef ALU_DUMP
 	if TRACING_ALU_COMPILE {
-		dumpAluVec("RPN Expression", dest);
+		traceStream() << "\n### Postfix Expression\n";
+		dumpAluVec("The Expression", dest);
 		traceAccumulateStrings(popTraceStream());
 	}
 #endif
@@ -2055,7 +2079,7 @@ PValue evaluateExpression(AluVec& expr, ALUCounters* pctrs, std::string& rawExpr
 		if TRACING_ALU_RUN {
 			traceStream() << "\n#### Step " << index+1 << "\n";
 			dumpAluStack("Stack", computeStack);
-			dumpAluVec("RPN expression with index", expr, index);
+			dumpAluVec("Postfix expression with index", expr, index);
 		}
 		index++;
 #endif

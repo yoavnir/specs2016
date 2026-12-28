@@ -285,15 +285,18 @@ public:
 	void				_serialize(std::ostream& os) const override;
 	std::string			_identify(bool bBare = false) override	{return bBare ? m_FuncName : "FUNC("+m_FuncName+")";}
 	AluUnitType			type() override		{return UT_Identifier;}
-	PValue			evaluate() override;
-	PValue			compute(PValue op) override;
-	PValue			compute(PValue op1, PValue op2) override;
-	PValue			compute(PValue op1, PValue op2, PValue op3) override;
-	PValue			compute(PValue op1, PValue op2, PValue op3, PValue op4) override;
-	PValue			compute(PValue op1, PValue op2, PValue op3, PValue op4, PValue op5) override;
+	PValue				evaluate() override;
+	PValue				compute(PValue op) override;
+	PValue				compute(PValue op1, PValue op2) override;
+	PValue				compute(PValue op1, PValue op2, PValue op3) override;
+	PValue				compute(PValue op1, PValue op2, PValue op3, PValue op4) override;
+	PValue				compute(PValue op1, PValue op2, PValue op3, PValue op4, PValue op5) override;
+	void				argElided(bool);
+	unsigned int        currentReportedArguments()   { return m_ArgElisionReported; }
+	bool 		        allElidedArgsReported()  { return m_ArgCount==m_ArgElisionReported; }
 	bool                requiresRead() override  { return m_reliesOnInput; }
-	std::string&                getName()       { return m_FuncName; }
-	static unsigned char        functionTypes() { return m_flags; }
+	std::string&		getName()       { return m_FuncName; }
+	static unsigned char	functionTypes() { return m_flags; }
 private:
 	// m_flags is static because it's a bitstring that describes all of the functions
 	// used in a particular specification.
@@ -301,9 +304,11 @@ private:
 	std::string		     m_FuncName;
 	void*			     mp_Func;
 	unsigned int	     m_ArgCount;
+	unsigned int	     m_ArgElisionReported;
 	bool                 m_reliesOnInput;
 	PExternalFunctionRec m_pExternalFunc;
 };
+typedef std::shared_ptr<AluFunction> PFunction;
 
 class AluInputRecord : public AluUnit {
 public:

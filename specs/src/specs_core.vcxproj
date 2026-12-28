@@ -99,6 +99,7 @@
     <ClCompile Include="utils\aluFunctions.cc" />
     <ClCompile Include="utils\aluRand.cc" />
     <ClCompile Include="utils\aluRegex.cc" />
+    <ClCompile Include="utils\aluFuncElidedArgs.cc" />
     <ClCompile Include="utils\directives.cc" />
     <ClCompile Include="utils\platform.cc" />
     <ClCompile Include="utils\trace.cc" />
@@ -123,6 +124,7 @@
     <ClInclude Include="utils\aluFunctions.h" />
     <ClInclude Include="utils\aluRand.h" />
     <ClInclude Include="utils\aluRegex.h" />
+    <ClInclude Include="utils\aluFuncElidedArgs.h" />
     <ClInclude Include="utils\aluValue.h" />
     <ClInclude Include="utils\directives.h" />
     <ClInclude Include="utils\lruCache.h" />
