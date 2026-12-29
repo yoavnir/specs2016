@@ -1,7 +1,7 @@
 import sys, os, memcheck, argparse, platform, re
 
-count_ALU_tests = 865
-count_processing_tests = 314
+count_ALU_tests = 870
+count_processing_tests = 315
 count_token_tests = 20
 
 # Parse the one command line options

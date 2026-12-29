@@ -36,6 +36,7 @@ bool elidedImpliesRead(std::string& funcName, unsigned int argIndex);
     X(wordcount, 1, string)                \
     X(fieldcount, 1, string)               \
     X(substr, 1, str)                      \
+    X(substrto, 1, str)                    \
     X(left, 1, str)                        \
     X(right, 1, str)                       \
     X(center, 1, str)                      \

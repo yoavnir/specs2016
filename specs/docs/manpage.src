@@ -1294,6 +1294,12 @@ otherwise. If
 is omitted, all of 
 .B info 
 is considered.
+.IP "substrto(bigstring, start, end)" 3
+Return the part between the inclusive, 1-based endpoints. An omitted string
+means the current record; omitted endpoints mean the first and last positions.
+Negative positions count from the end; zero is invalid. An end beyond the
+string is clipped. A reversed range or a start outside the string gives an
+empty result.
 .IP "substr(bigstring, start, length)" 3
 Returns a substring of 
 .I bigstring
