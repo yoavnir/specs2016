@@ -1318,6 +1318,9 @@ int main(int argc, char** argv)
 	VERIFY2("print 'round(5.42, x)' 1", "x", "Expression:round(5.42, x) - At run-out cycle, field identifier <x> used as argument to a non-statistical function");  // Test #313
 	VERIFY2("print 'round(5.42, hello)' 1", "x", "5");   // Test #314
 
+	// With the string elided, substrto reads each input record.
+	VERIFY2("print 'substrto(,2,-2)' 1", "ABCDE\n12345", "BCD\n234");  // TEST #315
+
 	if (errorCount) {
 		if (onlyTest == 0) {
 			std::cout << '\n' << errorCount << '/' << testCount << " tests failed.\n";

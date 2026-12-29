@@ -105,6 +105,8 @@
 	H(String Functions,40) \
 	X(substr,         3, ALUFUNC_REGULAR,     false,  \
 			"([str],[start],[length]) - Returns the substring of 'str' with length 'length' and starting from position 'start'.","If elided, 'str' defaults to the current record.\nIf elided, 'start' defaults to position 1. A negative value counts from the end of 'str'\nIf elided, 'length' defaults to the length of the string. The length can overflow and the result would be truncated at the end of 'str'.") \
+	X(substrto,       3, ALUFUNC_REGULAR,     false,  \
+			"([str],[start],[end]) - Returns the substring between the inclusive endpoints.","Defaults are the current record, the first position, and the last position. Negative endpoints count from the end; zero is invalid.") \
 	X(pos,            2, ALUFUNC_REGULAR,     false,  \
 			"(needle,[haystack]) - Returns the position of the first occurrence of 'needle' within 'haystack'","If elided, 'haystack' defaults to the current record.") \
 	X(lastpos,        2, ALUFUNC_REGULAR,     false,  \

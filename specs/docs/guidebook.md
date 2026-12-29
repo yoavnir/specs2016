@@ -2582,6 +2582,7 @@ Which arguments of a function may be omitted, and what their default values are,
 | `right(s, n)` | Rightmost *n* characters of string *s* (space-padded if shorter) |
 | `center(s, n)` / `centre(s, n)` | Middle *n* characters of string *s* (space-padded if shorter) |
 | `substr(s, start, len)` | Substring of *s* starting at position *start* for *len* characters |
+| `substrto(s,start,end)` | Inclusive, 1-based endpoints: `substrto("ABCDE",2,-2)` is `BCD`. Defaults: current record, first and last positions. A reversed range is empty. |
 | `pos(needle, haystack)` | 1-based position of the first occurrence of *needle* in *haystack*; *haystack* defaults to current record |
 | `lastpos(needle, haystack)` | 1-based position of the last occurrence of *needle*; *haystack* defaults to current record |
 | `includes(haystack, needle1, ...)` | 1 if any *needle* is a substring of *haystack*; *haystack* defaults to current record |

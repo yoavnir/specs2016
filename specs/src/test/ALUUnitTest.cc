@@ -1735,6 +1735,12 @@ int runALUUnitTests16(unsigned int onlyTest)
 	VERIFY_EXPR_RES("'['||@>||']'", "[hello world]");
 	setOutputAgent(nullptr);
 
+	VERIFY_EXPR_RES("substrto('Magna Carta',2,4)", "agn");
+	VERIFY_EXPR_RES("substrto('Magna Carta',-3,-1)", "rta");
+	VERIFY_EXPR_RES("substrto('Magna Carta',9,3)", "");
+	VERIFY_EXPR_RES("substrto('Magna Carta',9,99)", "rta");
+	VERIFY_EXPR_RES("substrto('Magna Carta',0,3)", "NaN");
+
 	if (countFailures) {
 		if (onlyTest == 0) {
 			std::cout << "\n*** " << countFailures << " of " << testIndex << " tests failed.\n";

@@ -718,6 +718,23 @@ PValue AluFunc_substr(PValue pBigString, PValue pStart, PValue pLength)
 	return AluFunc_substring_do(pBigStr, start, length);
 }
 
+PValue AluFunc_substrto(PValue pString, PValue pStart, PValue pEnd)
+{
+	ASSERT_ARG_OR_RECORD(pString,1,str);
+	PSpecString str = pString ? pString->getStrSptr() : g_pStateQueryAgent->currRecord();
+	if (!pString && Reader::isOOBRecord(str)) return g_pOOBValue;
+
+	const ALUInt size = static_cast<ALUInt>(str->size());
+	ALUInt start = ARG_INT_WITH_DEFAULT(pStart,1);
+	ALUInt end = ARG_INT_WITH_DEFAULT(pEnd,-1);
+	if (!start || !end) return mkValue0();
+	if (start < 0) start = size + start + 1;
+	if (end < 0) end = size + end + 1;
+	if (end > size) end = size;
+	if (start < 1 || end < start) return mkValue("");
+	return mkValue(str->substr(start-1,end-start+1));
+}
+
 PValue AluFunc_left(PValue pBigString, PValue pLength)
 {
 	ASSERT_NOT_ELIDED(pLength,2,length);
