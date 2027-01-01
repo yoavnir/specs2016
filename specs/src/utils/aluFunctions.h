@@ -175,6 +175,14 @@
 			"(str1,str2,start,length,pad) - Returns a copy of 'str2', partially or fully overwritten by 'str1'.","'start' specifies the starting position of the overlay.\n'length' truncates or pads 'str1' prior to the operation, using 'pad' as the padding character.") \
 	X(reverse,        1, ALUFUNC_REGULAR,     false,  \
 			"(str) - Returns a copy of the string 'str' with its characters reversed.","") \
+	X(count,          2, ALUFUNC_REGULAR,     false,  \
+			"(needle,haystack) - Returns the number of instances of the string 'needle' within the string 'haystack'.","The 'haystack' can be specified. If elided, the input record is used.\nThe 'needle' must be provided.") \
+	X(fromnth,        4, ALUFUNC_REGULAR,     false,  \
+			"(needle,haystack,n,exclusive) - Returns a substring of 'haystack' from the 'n'-th instance of 'needle' to the end of the string.","The 'haystack' can be specified. If elided, the input record is used.\nThe 'needle' must be provided.\ncount defaults to 1, and any number below that returns the entire string.\n'exclusive' (default false) determines if the matched needle is included.") \
+	X(tonth,          4, ALUFUNC_REGULAR,     false,  \
+			"(needle,haystack,n,exclusive) - Returns a substring of 'haystack' from the start of the string to the 'n'-th instance of 'needle'.","The 'haystack' can be specified. If elided, the input record is used.\nThe 'needle' must be provided.\ncount defaults to 1, and any number below that returns the entire string.\n'exclusive' (default false) determines if the matched needle is included.") \
+	X(fromto,         3, ALUFUNC_REGULAR,     false,  \
+			"(needle1,needle2,haystack) - Returns a substring of 'haystack' from 'needle1' to 'needle2'.","Both needles must be specified; the 'haystack' defaults to the current record if not specified.") \
 	H(Statistical Functions,29) \
 	X(sum,            1, ALUFUNC_STATISTICAL, false,  \
 			"(fid) - Returns the sum of all values of field identifier 'fid' that have been seen so far.","Only provides information relevant to the entire data set during the run-out cycle.") \

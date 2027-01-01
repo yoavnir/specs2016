@@ -1,6 +1,6 @@
 import sys, os, memcheck, argparse, platform, re
 
-count_ALU_tests = 870
+count_ALU_tests = 908
 count_processing_tests = 315
 count_token_tests = 20
 

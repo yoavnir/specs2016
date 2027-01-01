@@ -48,6 +48,10 @@ bool elidedImpliesRead(std::string& funcName, unsigned int argIndex);
     X(rsearch, 1, haystack)                \
     X(rreplace, 1, haystack)               \
     X(countocc, 2, haystack)               \
+    X(count, 2, haystack)                  \
+    X(fromnth, 2, haystack)                \
+    X(tonth, 2, haystack)                  \
+    X(fromto, 3, haystack)                 \
 
 // Non-Elidable Arguments
 

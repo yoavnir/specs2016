@@ -18,6 +18,7 @@ News
 
 What's new:
  * Debugging tool for specifications
+ * Some new string functions
 
 Behavior change:
  * The comparison operators `=`, `!=`, `<`, `<=`, `>` and `>=` compare numerically only if *both* operands are numbers. Previously one numeric operand was enough, so `0='hello'` was true. See Appendix D of the guidebook.
