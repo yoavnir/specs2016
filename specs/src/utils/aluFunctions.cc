@@ -17,6 +17,7 @@
 #include <cstdlib>   // for std::getenv
 #include <cstdio>    // for popen/_popen
 #include <array>     // for the shell command read buffer
+#include <vector>    // for std::vector (kmp return type)
 #if CPP_STD_LEVEL >= 20
 #include <numbers>   // for e_v and pi_v
 #endif
@@ -3326,7 +3327,118 @@ PValue AluFunc_fieldwithidx(PValue pSubStr)
 	}
 	return mkValue(ALUInt(0));
 }
+// KMP (Knuth-Morris-Pratt) substring search.
+// Returns all offsets within the haystack where the needle appears.
+// An empty needle returns no matches.
+static std::vector<size_t> kmp(const std::string* pHaystack, const std::string* pNeedle, size_t starting_offset = 0)
+{
+	const std::string& haystack = *pHaystack;
+	const std::string& needle = *pNeedle;
+	std::vector<size_t> offsets;
 
+	if (needle.empty()) {
+		return offsets;
+	}
+
+	// Build the prefix (failure) function for the needle.
+	std::vector<size_t> lps(needle.size(), 0);
+	size_t j = 0; // length of the previous longest prefix-suffix
+	for (size_t i = 1; i < needle.size(); ++i) {
+		while (j > 0 && needle[i] != needle[j])
+			j = lps[j - 1];
+		if (needle[i] == needle[j])
+			++j;
+		lps[i] = j;
+	}
+
+	// Search for the needle in the haystack.
+	size_t k = 0; // matched prefix length of needle so far
+	for (size_t i = starting_offset; i < haystack.size(); ++i) {
+		while (k > 0 && haystack[i] != needle[k])
+			k = lps[k - 1];
+		if (haystack[i] == needle[k])
+			++k;
+		if (k == needle.size()) {
+			// full match at offset i - (needle.size() - 1)
+			// Add 1 to each value to make the offsets 1-based
+			offsets.push_back(i - (needle.size() - 1) + 1);
+			k = lps[k - 1]; // reset to overlap
+		}
+	}
+	return offsets;
+}
+
+PValue AluFunc_count(PValue _pNeedle, PValue _pHaystack)
+{
+	ASSERT_ARG_OR_RECORD(_pHaystack,2,haystack);
+	ASSERT_NOT_ELIDED(_pNeedle,1,needle);
+	std::string* pNeedle = _pNeedle->getStrPtr();
+	std::string* pHaystack = (_pHaystack) ? _pHaystack->getStrPtr() : g_pStateQueryAgent->currRecord().get();
+
+	const auto& indexVector = kmp(pHaystack, pNeedle);
+
+	return mkValue(ALUInt(indexVector.size()));
+}
+
+PValue AluFunc_fromnth(PValue _pNeedle, PValue _pHaystack, PValue _pCount, PValue _pbExclusive)
+{
+	ASSERT_ARG_OR_RECORD(_pHaystack,2,haystack);
+	ASSERT_NOT_ELIDED(_pNeedle,1,needle);
+	std::string* pNeedle = _pNeedle->getStrPtr();
+	std::string* pHaystack = (_pHaystack) ? _pHaystack->getStrPtr() : g_pStateQueryAgent->currRecord().get();
+	ALUInt count = ARG_INT_WITH_DEFAULT(_pCount, 1);
+	bool exclusive = _pbExclusive ? _pbExclusive->getBool() : false;
+
+	const auto& indexVector = kmp(pHaystack, pNeedle);
+
+	if (ALUInt(indexVector.size()) < count) return mkValue("");
+
+	ALUInt start = (count<=0) ? 1 : indexVector[count-1] + (exclusive ? pNeedle->size() : 0);
+
+	return AluFunc_substring_do(pHaystack, start, MAX_ALUInt);
+}
+
+PValue AluFunc_tonth(PValue _pNeedle, PValue _pHaystack, PValue _pCount, PValue _pbExclusive)
+{
+	ASSERT_ARG_OR_RECORD(_pHaystack,2,haystack);
+	ASSERT_NOT_ELIDED(_pNeedle,1,needle);
+	std::string* pNeedle = _pNeedle->getStrPtr();
+	std::string* pHaystack = (_pHaystack) ? _pHaystack->getStrPtr() : g_pStateQueryAgent->currRecord().get();
+	ALUInt count = ARG_INT_WITH_DEFAULT(_pCount, 1);
+	if (count <= 0) return mkValue("");
+	bool exclusive = _pbExclusive ? _pbExclusive->getBool() : false;
+
+	const auto& indexVector = kmp(pHaystack, pNeedle);
+
+	if (indexVector.size() == 0) return mkValue("");
+
+	ALUInt end = (count > ALUInt(indexVector.size())) ? MAX_ALUInt : indexVector[count-1] + (exclusive ? 0 : pNeedle->size()) - 1;
+
+	return AluFunc_substring_do(pHaystack, 1, end);
+}
+
+PValue AluFunc_fromto(PValue _pNeedle1, PValue _pNeedle2, PValue _pHaystack)
+{
+	ASSERT_ARG_OR_RECORD(_pHaystack,3,haystack);
+	ASSERT_NOT_ELIDED(_pNeedle1,1,needle1);
+	ASSERT_NOT_ELIDED(_pNeedle2,2,needle2);
+	std::string* pNeedle1 = _pNeedle1->getStrPtr();
+	std::string* pNeedle2 = _pNeedle2->getStrPtr();
+
+	if (pNeedle1->size() == 0 || pNeedle2->size() == 0) {
+		return mkValue("");
+	}
+
+	std::string* pHaystack = (_pHaystack) ? _pHaystack->getStrPtr() : g_pStateQueryAgent->currRecord().get();
+
+	const auto& indexVector = kmp(pHaystack, pNeedle1);
+	if (indexVector.size() == 0) return mkValue("");
+
+	const auto& indexVector2 = kmp(pHaystack, pNeedle2, indexVector[0] - 1);
+	if (indexVector2.size() == 0) return mkValue("");
+
+	return AluFunc_substring_do(pHaystack, indexVector[0], indexVector2[0]-indexVector[0]+pNeedle2->size());
+}
 
 #ifdef DEBUG
 PValue AluFunc_testfunc(PValue pArg1, PValue pArg2, PValue pArg3, PValue pArg4)

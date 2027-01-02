@@ -1273,6 +1273,42 @@ int runALUUnitTests12(unsigned int onlyTest)
 	VERIFY_EXPR_RES("reverse('12')", "21");
 	VERIFY_EXPR_RES("reverse('bird')", "drib");
 	VERIFY_EXPR_RES("reverse('chuck')", "kcuhc");
+
+	g_ps.setString(mkSpecString("A horse is a horse, of course, of course"));
+	VERIFY_EXPR_RES("count(horse)", "2");
+	VERIFY_EXPR_RES("count(rse)", "4");
+	VERIFY_EXPR_RES("count('')", "0");
+
+	VERIFY_EXPR_RES("fromnth(rse)", "rse is a horse, of course, of course");
+	VERIFY_EXPR_RES("fromnth(rse,,0)", "A horse is a horse, of course, of course");
+	VERIFY_EXPR_RES("fromnth(rse,,-5)", "A horse is a horse, of course, of course");
+	VERIFY_EXPR_RES("fromnth(rse,,1)", "rse is a horse, of course, of course");
+	VERIFY_EXPR_RES("fromnth(rse,,3)", "rse, of course");
+	VERIFY_EXPR_RES("fromnth(rse,,3,0)", "rse, of course");
+	VERIFY_EXPR_RES("fromnth(rse,,3,1)", ", of course");
+	VERIFY_EXPR_RES("fromnth(rse,,3,7)", ", of course");
+	VERIFY_EXPR_RES("fromnth(rse,,3,word)", ", of course");
+	VERIFY_EXPR_RES("fromnth('A')", "A horse is a horse, of course, of course");
+	VERIFY_EXPR_RES("fromnth('')", "");
+	VERIFY_EXPR_RES("fromnth(crazy)","");
+
+	VERIFY_EXPR_RES("tonth(rse)", "A horse");
+	VERIFY_EXPR_RES("tonth(rse,,1)", "A horse");
+	VERIFY_EXPR_RES("tonth(rse,,1,1)", "A ho");
+	VERIFY_EXPR_RES("tonth(rse,,3,1)", "A horse is a horse, of cou");
+	VERIFY_EXPR_RES("tonth(rse,,4)", "A horse is a horse, of course, of course");
+	VERIFY_EXPR_RES("tonth(rse,,4,1)", "A horse is a horse, of course, of cou");
+	VERIFY_EXPR_RES("tonth(rse,,5,1)", "A horse is a horse, of course, of course");
+	VERIFY_EXPR_RES("tonth(rse,,0)", "");
+	VERIFY_EXPR_RES("tonth(rse,,-5,1)", "");
+	VERIFY_EXPR_RES("tonth('')", "");
+	VERIFY_EXPR_RES("tonth(crazy)","");
+
+	VERIFY_EXPR_RES("fromto(horse,course)","horse is a horse, of course");
+	VERIFY_EXPR_RES("fromto(course,horse)","");
+	VERIFY_EXPR_RES("fromto(donkey,course)","");
+	VERIFY_EXPR_RES("fromto(horse,kourse)","");
+	VERIFY_EXPR_RES("fromto('A',course)","A horse is a horse, of course");
 	return 0;
 }
 
@@ -1378,6 +1414,7 @@ int runALUUnitTests14(unsigned int onlyTest)
 
 	/* regular expressions */
 	disableRegexCache();
+	g_ps.setString(mkSpecString("The\tquick brown\tfox jumps\tover the\tlazy dog"));
 	tg.set('s', "There is a subsequence in the string");
 	VERIFY_EXPR_RES("rmatch('subject','(sub)(.*)')", "1");
 	VERIFY_EXPR_RES("rmatch('object','(sub)(.*)')", "0");
