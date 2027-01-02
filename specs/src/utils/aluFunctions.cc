@@ -3373,13 +3373,7 @@ PValue AluFunc_count(PValue _pNeedle, PValue _pHaystack)
 	ASSERT_ARG_OR_RECORD(_pHaystack,2,haystack);
 	ASSERT_NOT_ELIDED(_pNeedle,1,needle);
 	std::string* pNeedle = _pNeedle->getStrPtr();
-
-	std::string* pHaystack;
-	if (_pHaystack) {
-		pHaystack = _pHaystack->getStrPtr();
-	} else {
-		pHaystack = g_pStateQueryAgent->currRecord().get();
-	}
+	std::string* pHaystack = (_pHaystack) ? _pHaystack->getStrPtr() : g_pStateQueryAgent->currRecord().get();
 
 	const auto& indexVector = kmp(pHaystack, pNeedle);
 
@@ -3391,14 +3385,7 @@ PValue AluFunc_fromnth(PValue _pNeedle, PValue _pHaystack, PValue _pCount, PValu
 	ASSERT_ARG_OR_RECORD(_pHaystack,2,haystack);
 	ASSERT_NOT_ELIDED(_pNeedle,1,needle);
 	std::string* pNeedle = _pNeedle->getStrPtr();
-
-	std::string* pHaystack;
-	if (_pHaystack) {
-		pHaystack = _pHaystack->getStrPtr();
-	} else {
-		pHaystack = g_pStateQueryAgent->currRecord().get();
-	}
-
+	std::string* pHaystack = (_pHaystack) ? _pHaystack->getStrPtr() : g_pStateQueryAgent->currRecord().get();
 	ALUInt count = ARG_INT_WITH_DEFAULT(_pCount, 1);
 	bool exclusive = _pbExclusive ? _pbExclusive->getBool() : false;
 
@@ -3416,14 +3403,7 @@ PValue AluFunc_tonth(PValue _pNeedle, PValue _pHaystack, PValue _pCount, PValue 
 	ASSERT_ARG_OR_RECORD(_pHaystack,2,haystack);
 	ASSERT_NOT_ELIDED(_pNeedle,1,needle);
 	std::string* pNeedle = _pNeedle->getStrPtr();
-
-	std::string* pHaystack;
-	if (_pHaystack) {
-		pHaystack = _pHaystack->getStrPtr();
-	} else {
-		pHaystack = g_pStateQueryAgent->currRecord().get();
-	}
-
+	std::string* pHaystack = (_pHaystack) ? _pHaystack->getStrPtr() : g_pStateQueryAgent->currRecord().get();
 	ALUInt count = ARG_INT_WITH_DEFAULT(_pCount, 1);
 	if (count <= 0) return mkValue("");
 	bool exclusive = _pbExclusive ? _pbExclusive->getBool() : false;
@@ -3449,12 +3429,7 @@ PValue AluFunc_fromto(PValue _pNeedle1, PValue _pNeedle2, PValue _pHaystack)
 		return mkValue("");
 	}
 
-	std::string* pHaystack;
-	if (_pHaystack) {
-		pHaystack = _pHaystack->getStrPtr();
-	} else {
-		pHaystack = g_pStateQueryAgent->currRecord().get();
-	}
+	std::string* pHaystack = (_pHaystack) ? _pHaystack->getStrPtr() : g_pStateQueryAgent->currRecord().get();
 
 	const auto& indexVector = kmp(pHaystack, pNeedle1);
 	if (indexVector.size() == 0) return mkValue("");
